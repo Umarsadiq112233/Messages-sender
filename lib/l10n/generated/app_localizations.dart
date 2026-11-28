@@ -2466,31 +2466,31 @@ abstract class AppLocalizations {
   /// No description provided for @blockNoMessage.
   ///
   /// In ur_Latn, this message translates to:
-  /// **'Pehle message likhein'**
+  /// **'Bhejne ke liye message likhein.'**
   String get blockNoMessage;
 
   /// No description provided for @blockNoRecipients.
   ///
   /// In ur_Latn, this message translates to:
-  /// **'Koi recipient nahi — numbers chunein'**
+  /// **'Chunein ke yeh message kis ko jaye.'**
   String get blockNoRecipients;
 
   /// No description provided for @blockGateway.
   ///
   /// In ur_Latn, this message translates to:
-  /// **'Gateway connected nahi — pehle phone connect karein'**
+  /// **'Bhejne ke liye phone connect karein.'**
   String get blockGateway;
 
   /// No description provided for @blockRunning.
   ///
   /// In ur_Latn, this message translates to:
-  /// **'Pehli sending abhi chal rahi hai — Queue dekhein'**
+  /// **'Pichli sending abhi chal rahi hai.'**
   String get blockRunning;
 
   /// No description provided for @blockPackage.
   ///
   /// In ur_Latn, this message translates to:
-  /// **'Package mein itne SMS baqi nahi'**
+  /// **'Package mein itne SMS baqi nahi.'**
   String get blockPackage;
 
   /// No description provided for @sendConfirmTitle.
@@ -2504,12 +2504,6 @@ abstract class AppLocalizations {
   /// In ur_Latn, this message translates to:
   /// **'{count} numbers, {segments} SMS segment each — kul {total} SMS.'**
   String sendConfirmMsg(int count, int segments, int total);
-
-  /// No description provided for @sendConfirmTestNote.
-  ///
-  /// In ur_Latn, this message translates to:
-  /// **'\n\nTest mode ON hai — asal SMS nahi jayenge, sirf simulation.'**
-  String get sendConfirmTestNote;
 
   /// No description provided for @yesSend.
   ///
@@ -2535,12 +2529,6 @@ abstract class AppLocalizations {
   /// **'Sending shuru!'**
   String get sendingStarted;
 
-  /// No description provided for @buildingQueue.
-  ///
-  /// In ur_Latn, this message translates to:
-  /// **'Queue ban rahi hai…'**
-  String get buildingQueue;
-
   /// No description provided for @composeSubMobile.
   ///
   /// In ur_Latn, this message translates to:
@@ -2552,12 +2540,6 @@ abstract class AppLocalizations {
   /// In ur_Latn, this message translates to:
   /// **'Phone par kaisa lagega?'**
   String get phonePreviewQ;
-
-  /// No description provided for @stickySummary.
-  ///
-  /// In ur_Latn, this message translates to:
-  /// **'{count} numbers · {total} SMS'**
-  String stickySummary(int count, int total);
 
   /// No description provided for @composeSubDesktop.
   ///
@@ -2571,16 +2553,10 @@ abstract class AppLocalizations {
   /// **'Gateway connected nahi'**
   String get gatewayNotConnectedShort;
 
-  /// No description provided for @gatewayWarnMsg.
-  ///
-  /// In ur_Latn, this message translates to:
-  /// **'Android phone se rabta nahi — SMS queue ruk jayegi. Pehle gateway connect karein.'**
-  String get gatewayWarnMsg;
-
   /// No description provided for @openGateway.
   ///
   /// In ur_Latn, this message translates to:
-  /// **'Gateway kholo'**
+  /// **'Gateway kholein'**
   String get openGateway;
 
   /// No description provided for @modeSelected.
@@ -2700,14 +2676,8 @@ abstract class AppLocalizations {
   /// No description provided for @noneSelectedTitle.
   ///
   /// In ur_Latn, this message translates to:
-  /// **'Abhi koi number chuna nahi'**
+  /// **'Abhi koi number select nahi.'**
   String get noneSelectedTitle;
-
-  /// No description provided for @noneSelectedMsg.
-  ///
-  /// In ur_Latn, this message translates to:
-  /// **'Database mein checkbox se numbers chunein, phir yahan wapas aayen.'**
-  String get noneSelectedMsg;
 
   /// No description provided for @openDatabase.
   ///
@@ -2715,16 +2685,10 @@ abstract class AppLocalizations {
   /// **'Database kholo'**
   String get openDatabase;
 
-  /// No description provided for @willGoToSuffix.
-  ///
-  /// In ur_Latn, this message translates to:
-  /// **' numbers ko jayega'**
-  String get willGoToSuffix;
-
   /// No description provided for @willGoToSuffixFor.
   ///
   /// In ur_Latn, this message translates to:
-  /// **'{count, plural, =1{ number ko jayega} other{ numbers ko jayega}}'**
+  /// **'{count, plural, =1{ number ko yeh message milega.} other{ numbers ko yeh message milega.}}'**
   String willGoToSuffixFor(int count);
 
   /// No description provided for @message.
@@ -2751,35 +2715,11 @@ abstract class AppLocalizations {
   /// **'Yahan apna message likhein…\n\nMasalan: Assalam-o-Alaikum! Hamari nayi offer…'**
   String get messageHint;
 
-  /// No description provided for @encUnicode.
-  ///
-  /// In ur_Latn, this message translates to:
-  /// **'Urdu / Unicode'**
-  String get encUnicode;
-
-  /// No description provided for @encGsm.
-  ///
-  /// In ur_Latn, this message translates to:
-  /// **'English (GSM)'**
-  String get encGsm;
-
   /// No description provided for @charsCount.
   ///
   /// In ur_Latn, this message translates to:
   /// **'{count} characters'**
   String charsCount(int count);
-
-  /// No description provided for @charsLeft.
-  ///
-  /// In ur_Latn, this message translates to:
-  /// **'{count} characters baqi is SMS mein'**
-  String charsLeft(int count);
-
-  /// No description provided for @longMessage.
-  ///
-  /// In ur_Latn, this message translates to:
-  /// **'Lamba message {segments} hisson mein jayega (har hissa {per} characters) — kharcha {segments}x.'**
-  String longMessage(int segments, int per);
 
   /// No description provided for @summary.
   ///
@@ -2811,41 +2751,11 @@ abstract class AppLocalizations {
   /// **'{count} SMS segment'**
   String segmentsValue(int count);
 
-  /// No description provided for @totalSms.
-  ///
-  /// In ur_Latn, this message translates to:
-  /// **'Kul SMS (andazan kharcha)'**
-  String get totalSms;
-
-  /// No description provided for @packageLeftShort.
-  ///
-  /// In ur_Latn, this message translates to:
-  /// **'Package baqi'**
-  String get packageLeftShort;
-
   /// No description provided for @estTime.
   ///
   /// In ur_Latn, this message translates to:
   /// **'Andazan waqt'**
   String get estTime;
-
-  /// No description provided for @estTimeValue.
-  ///
-  /// In ur_Latn, this message translates to:
-  /// **'~{duration} ({secs}s waqfa)'**
-  String estTimeValue(String duration, int secs);
-
-  /// No description provided for @dailyLimitWarn.
-  ///
-  /// In ur_Latn, this message translates to:
-  /// **'Roz ki limit {limit} hai — aaj sirf {left} baqi. Baqi SMS limit ke baad jayenge.'**
-  String dailyLimitWarn(int limit, int left);
-
-  /// No description provided for @testModeOnNote.
-  ///
-  /// In ur_Latn, this message translates to:
-  /// **'Test mode ON — asal SMS nahi jayenge (Settings se band karein).'**
-  String get testModeOnNote;
 
   /// No description provided for @simLabel.
   ///
@@ -3986,6 +3896,54 @@ abstract class AppLocalizations {
   /// In ur_Latn, this message translates to:
   /// **'Demo mode'**
   String get modeDemo;
+
+  /// No description provided for @smsPerNumberLong.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Har number ko {count} SMS'**
+  String smsPerNumberLong(int count);
+
+  /// No description provided for @summaryRecipients.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'{count} recipients'**
+  String summaryRecipients(String count);
+
+  /// No description provided for @summarySms.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'{count} SMS'**
+  String summarySms(String count);
+
+  /// No description provided for @summaryLeftToday.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Aaj {count} baqi'**
+  String summaryLeftToday(String count);
+
+  /// No description provided for @etaMinutes.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'~{minutes} min'**
+  String etaMinutes(int minutes);
+
+  /// No description provided for @etaHours.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'~{hours} ghanta {minutes} min'**
+  String etaHours(int hours, int minutes);
+
+  /// No description provided for @testModeConfirmNote.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Test Mode ON hai — asli SMS nahi jayega.'**
+  String get testModeConfirmNote;
+
+  /// No description provided for @onlyLeftTodayNote.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Aaj sirf {count} SMS baqi hain — baqi nahi jayenge.'**
+  String onlyLeftTodayNote(String count);
 }
 
 class _AppLocalizationsDelegate

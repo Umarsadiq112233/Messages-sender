@@ -1298,15 +1298,15 @@
   "@tplEidTitle": {},
   "tplEid": "عید مبارک! آپ اور آپ کے اہل خانہ کو دلی مبارکباد۔ اللہ آپ کو ڈھیروں خوشیاں دے۔",
   "@tplEid": {},
-  "blockNoMessage": "Pehle message likhein",
+  "blockNoMessage": "Bhejne ke liye message likhein.",
   "@blockNoMessage": {},
-  "blockNoRecipients": "Koi recipient nahi — numbers chunein",
+  "blockNoRecipients": "Chunein ke yeh message kis ko jaye.",
   "@blockNoRecipients": {},
-  "blockGateway": "Gateway connected nahi — pehle phone connect karein",
+  "blockGateway": "Bhejne ke liye phone connect karein.",
   "@blockGateway": {},
-  "blockRunning": "Pehli sending abhi chal rahi hai — Queue dekhein",
+  "blockRunning": "Pichli sending abhi chal rahi hai.",
   "@blockRunning": {},
-  "blockPackage": "Package mein itne SMS baqi nahi",
+  "blockPackage": "Package mein itne SMS baqi nahi.",
   "@blockPackage": {},
   "sendConfirmTitle": "Send karun?",
   "@sendConfirmTitle": {},
@@ -1324,8 +1324,6 @@
       }
     }
   },
-  "sendConfirmTestNote": "\n\nTest mode ON hai — asal SMS nahi jayenge, sirf simulation.",
-  "@sendConfirmTestNote": {},
   "yesSend": "Haan, Send karo",
   "@yesSend": {},
   "notNow": "Abhi nahi",
@@ -1340,30 +1338,15 @@
   },
   "sendingStarted": "Sending shuru!",
   "@sendingStarted": {},
-  "buildingQueue": "Queue ban rahi hai…",
-  "@buildingQueue": {},
   "composeSubMobile": "Message likhein aur ek click mein bhejein",
   "@composeSubMobile": {},
   "phonePreviewQ": "Phone par kaisa lagega?",
   "@phonePreviewQ": {},
-  "stickySummary": "{count} numbers · {total} SMS",
-  "@stickySummary": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
   "composeSubDesktop": "Recipients chunein, message likhein — ek click mein sab tak",
   "@composeSubDesktop": {},
   "gatewayNotConnectedShort": "Gateway connected nahi",
   "@gatewayNotConnectedShort": {},
-  "gatewayWarnMsg": "Android phone se rabta nahi — SMS queue ruk jayegi. Pehle gateway connect karein.",
-  "@gatewayWarnMsg": {},
-  "openGateway": "Gateway kholo",
+  "openGateway": "Gateway kholein",
   "@openGateway": {},
   "modeSelected": "Selected",
   "newMessage": "Naya message",
@@ -1403,15 +1386,11 @@
   "@noGroupMade": {},
   "makeGroup": "Group banao",
   "@makeGroup": {},
-  "noneSelectedTitle": "Abhi koi number chuna nahi",
+  "noneSelectedTitle": "Abhi koi number select nahi.",
   "@noneSelectedTitle": {},
-  "noneSelectedMsg": "Database mein checkbox se numbers chunein, phir yahan wapas aayen.",
-  "@noneSelectedMsg": {},
   "openDatabase": "Database kholo",
   "@openDatabase": {},
-  "willGoToSuffix": " numbers ko jayega",
-  "@willGoToSuffix": {},
-  "willGoToSuffixFor": "{count, plural, =1{ number ko jayega} other{ numbers ko jayega}}",
+  "willGoToSuffixFor": "{count, plural, =1{ number ko yeh message milega.} other{ numbers ko yeh message milega.}}",
   "@willGoToSuffixFor": {
     "placeholders": {
       "count": {
@@ -1427,33 +1406,10 @@
   "@templates": {},
   "messageHint": "Yahan apna message likhein…\n\nMasalan: Assalam-o-Alaikum! Hamari nayi offer…",
   "@messageHint": {},
-  "encUnicode": "Urdu / Unicode",
-  "@encUnicode": {},
-  "encGsm": "English (GSM)",
-  "@encGsm": {},
   "charsCount": "{count} characters",
   "@charsCount": {
     "placeholders": {
       "count": {
-        "type": "int"
-      }
-    }
-  },
-  "charsLeft": "{count} characters baqi is SMS mein",
-  "@charsLeft": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "longMessage": "Lamba message {segments} hisson mein jayega (har hissa {per} characters) — kharcha {segments}x.",
-  "@longMessage": {
-    "placeholders": {
-      "segments": {
-        "type": "int"
-      },
-      "per": {
         "type": "int"
       }
     }
@@ -1474,36 +1430,8 @@
       }
     }
   },
-  "totalSms": "Kul SMS (andazan kharcha)",
-  "@totalSms": {},
-  "packageLeftShort": "Package baqi",
-  "@packageLeftShort": {},
   "estTime": "Andazan waqt",
   "@estTime": {},
-  "estTimeValue": "~{duration} ({secs}s waqfa)",
-  "@estTimeValue": {
-    "placeholders": {
-      "duration": {
-        "type": "String"
-      },
-      "secs": {
-        "type": "int"
-      }
-    }
-  },
-  "dailyLimitWarn": "Roz ki limit {limit} hai — aaj sirf {left} baqi. Baqi SMS limit ke baad jayenge.",
-  "@dailyLimitWarn": {
-    "placeholders": {
-      "limit": {
-        "type": "int"
-      },
-      "left": {
-        "type": "int"
-      }
-    }
-  },
-  "testModeOnNote": "Test mode ON — asal SMS nahi jayenge (Settings se band karein).",
-  "@testModeOnNote": {},
   "simLabel": "SMS · SIM 1",
   "@simLabel": {},
   "stopTitle": "Sending rokni hai?",
@@ -2054,5 +1982,66 @@
   "modeLive": "Live · Supabase",
   "@modeLive": {},
   "modeDemo": "Demo mode",
-  "@modeDemo": {}
+  "@modeDemo": {},
+  "smsPerNumberLong": "Har number ko {count} SMS",
+  "@smsPerNumberLong": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "summaryRecipients": "{count} recipients",
+  "@summaryRecipients": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "summarySms": "{count} SMS",
+  "@summarySms": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "summaryLeftToday": "Aaj {count} baqi",
+  "@summaryLeftToday": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "etaMinutes": "~{minutes} min",
+  "@etaMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "etaHours": "~{hours} ghanta {minutes} min",
+  "@etaHours": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "testModeConfirmNote": "Test Mode ON hai — asli SMS nahi jayega.",
+  "@testModeConfirmNote": {},
+  "onlyLeftTodayNote": "Aaj sirf {count} SMS baqi hain — baqi nahi jayenge.",
+  "@onlyLeftTodayNote": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  }
 }

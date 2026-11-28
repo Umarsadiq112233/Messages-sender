@@ -1363,19 +1363,19 @@ class AppLocalizationsUr extends AppLocalizations {
       'عید مبارک! آپ اور آپ کے اہل خانہ کو دلی مبارکباد۔ اللہ آپ کو ڈھیروں خوشیاں دے۔';
 
   @override
-  String get blockNoMessage => 'پہلے پیغام لکھیں';
+  String get blockNoMessage => 'بھیجنے کے لیے پیغام لکھیں۔';
 
   @override
-  String get blockNoRecipients => 'کوئی وصول کنندہ نہیں — نمبر چنیں';
+  String get blockNoRecipients => 'منتخب کریں کہ یہ پیغام کس کو ملے۔';
 
   @override
-  String get blockGateway => 'گیٹ وے کنیکٹ نہیں — پہلے فون کنیکٹ کریں';
+  String get blockGateway => 'بھیجنے کے لیے اپنا فون کنیکٹ کریں۔';
 
   @override
-  String get blockRunning => 'پچھلی سینڈنگ ابھی چل رہی ہے — قطار دیکھیں';
+  String get blockRunning => 'پچھلی سینڈنگ ابھی چل رہی ہے۔';
 
   @override
-  String get blockPackage => 'پیکج میں اتنے ایس ایم ایس باقی نہیں';
+  String get blockPackage => 'پیکج میں اتنے ایس ایم ایس باقی نہیں۔';
 
   @override
   String get sendConfirmTitle => 'بھیج دوں؟';
@@ -1384,10 +1384,6 @@ class AppLocalizationsUr extends AppLocalizations {
   String sendConfirmMsg(int count, int segments, int total) {
     return '$count نمبر، ہر ایک کو $segments ایس ایم ایس حصے — کل $total ایس ایم ایس۔';
   }
-
-  @override
-  String get sendConfirmTestNote =>
-      '\n\nٹیسٹ موڈ آن ہے — اصل ایس ایم ایس نہیں جائیں گے، صرف نقل۔';
 
   @override
   String get yesSend => 'ہاں، بھیجیں';
@@ -1404,18 +1400,10 @@ class AppLocalizationsUr extends AppLocalizations {
   String get sendingStarted => 'بھیجنا شروع!';
 
   @override
-  String get buildingQueue => 'قطار بن رہی ہے…';
-
-  @override
   String get composeSubMobile => 'پیغام لکھیں اور ایک کلک میں بھیجیں';
 
   @override
   String get phonePreviewQ => 'فون پر کیسا لگے گا؟';
-
-  @override
-  String stickySummary(int count, int total) {
-    return '$count نمبر · $total ایس ایم ایس';
-  }
 
   @override
   String get composeSubDesktop =>
@@ -1423,10 +1411,6 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get gatewayNotConnectedShort => 'گیٹ وے کنیکٹ نہیں';
-
-  @override
-  String get gatewayWarnMsg =>
-      'اینڈرائیڈ فون سے رابطہ نہیں — ایس ایم ایس قطار رک جائے گی۔ پہلے گیٹ وے کنیکٹ کریں۔';
 
   @override
   String get openGateway => 'گیٹ وے کھولیں';
@@ -1494,25 +1478,18 @@ class AppLocalizationsUr extends AppLocalizations {
   String get makeGroup => 'گروپ بنائیں';
 
   @override
-  String get noneSelectedTitle => 'ابھی کوئی نمبر منتخب نہیں';
-
-  @override
-  String get noneSelectedMsg =>
-      'ڈیٹا بیس میں چیک باکس سے نمبر چنیں، پھر یہاں واپس آئیں۔';
+  String get noneSelectedTitle => 'ابھی کوئی نمبر منتخب نہیں۔';
 
   @override
   String get openDatabase => 'ڈیٹا بیس کھولیں';
-
-  @override
-  String get willGoToSuffix => ' نمبروں کو جائے گا';
 
   @override
   String willGoToSuffixFor(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: ' نمبروں کو جائے گا',
-      one: ' نمبر کو جائے گا',
+      other: ' نمبروں کو یہ پیغام ملے گا',
+      one: ' نمبر کو یہ پیغام ملے گا',
     );
     return '$_temp0';
   }
@@ -1532,24 +1509,8 @@ class AppLocalizationsUr extends AppLocalizations {
       'یہاں اپنا پیغام لکھیں…\n\nمثلاً: السلام علیکم! ہماری نئی آفر…';
 
   @override
-  String get encUnicode => 'اردو / یونیکوڈ';
-
-  @override
-  String get encGsm => 'انگریزی (GSM)';
-
-  @override
   String charsCount(int count) {
     return '$count حروف';
-  }
-
-  @override
-  String charsLeft(int count) {
-    return 'اس ایس ایم ایس میں $count حروف باقی';
-  }
-
-  @override
-  String longMessage(int segments, int per) {
-    return 'لمبا پیغام $segments حصوں میں جائے گا (ہر حصہ $per حروف) — خرچہ $segments گنا۔';
   }
 
   @override
@@ -1570,27 +1531,7 @@ class AppLocalizationsUr extends AppLocalizations {
   }
 
   @override
-  String get totalSms => 'کل ایس ایم ایس (اندازاً خرچہ)';
-
-  @override
-  String get packageLeftShort => 'پیکج باقی';
-
-  @override
   String get estTime => 'اندازاً وقت';
-
-  @override
-  String estTimeValue(String duration, int secs) {
-    return '~$duration ($secs سیکنڈ وقفہ)';
-  }
-
-  @override
-  String dailyLimitWarn(int limit, int left) {
-    return 'روزانہ حد $limit ہے — آج صرف $left باقی۔ باقی ایس ایم ایس حد کے بعد جائیں گے۔';
-  }
-
-  @override
-  String get testModeOnNote =>
-      'ٹیسٹ موڈ آن — اصل ایس ایم ایس نہیں جائیں گے (سیٹنگز سے بند کریں)۔';
 
   @override
   String get simLabel => 'ایس ایم ایس · سم 1';
@@ -2221,6 +2162,45 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get modeDemo => 'ڈیمو موڈ';
+
+  @override
+  String smsPerNumberLong(int count) {
+    return 'ہر نمبر کو $count ایس ایم ایس';
+  }
+
+  @override
+  String summaryRecipients(String count) {
+    return '$count وصول کنندگان';
+  }
+
+  @override
+  String summarySms(String count) {
+    return '$count ایس ایم ایس';
+  }
+
+  @override
+  String summaryLeftToday(String count) {
+    return 'آج $count باقی';
+  }
+
+  @override
+  String etaMinutes(int minutes) {
+    return '~$minutes منٹ';
+  }
+
+  @override
+  String etaHours(int hours, int minutes) {
+    return '~$hours گھنٹہ $minutes منٹ';
+  }
+
+  @override
+  String get testModeConfirmNote =>
+      'ٹیسٹ موڈ آن ہے — اصل ایس ایم ایس نہیں جائے گا۔';
+
+  @override
+  String onlyLeftTodayNote(String count) {
+    return 'آج صرف $count ایس ایم ایس باقی ہیں — باقی نہیں جائیں گے۔';
+  }
 }
 
 /// The translations for Urdu, using the Latin script (`ur_Latn`).
@@ -3583,20 +3563,19 @@ class AppLocalizationsUrLatn extends AppLocalizationsUr {
       'عید مبارک! آپ اور آپ کے اہل خانہ کو دلی مبارکباد۔ اللہ آپ کو ڈھیروں خوشیاں دے۔';
 
   @override
-  String get blockNoMessage => 'Pehle message likhein';
+  String get blockNoMessage => 'Bhejne ke liye message likhein.';
 
   @override
-  String get blockNoRecipients => 'Koi recipient nahi — numbers chunein';
+  String get blockNoRecipients => 'Chunein ke yeh message kis ko jaye.';
 
   @override
-  String get blockGateway =>
-      'Gateway connected nahi — pehle phone connect karein';
+  String get blockGateway => 'Bhejne ke liye phone connect karein.';
 
   @override
-  String get blockRunning => 'Pehli sending abhi chal rahi hai — Queue dekhein';
+  String get blockRunning => 'Pichli sending abhi chal rahi hai.';
 
   @override
-  String get blockPackage => 'Package mein itne SMS baqi nahi';
+  String get blockPackage => 'Package mein itne SMS baqi nahi.';
 
   @override
   String get sendConfirmTitle => 'Send karun?';
@@ -3605,10 +3584,6 @@ class AppLocalizationsUrLatn extends AppLocalizationsUr {
   String sendConfirmMsg(int count, int segments, int total) {
     return '$count numbers, $segments SMS segment each — kul $total SMS.';
   }
-
-  @override
-  String get sendConfirmTestNote =>
-      '\n\nTest mode ON hai — asal SMS nahi jayenge, sirf simulation.';
 
   @override
   String get yesSend => 'Haan, Send karo';
@@ -3625,18 +3600,10 @@ class AppLocalizationsUrLatn extends AppLocalizationsUr {
   String get sendingStarted => 'Sending shuru!';
 
   @override
-  String get buildingQueue => 'Queue ban rahi hai…';
-
-  @override
   String get composeSubMobile => 'Message likhein aur ek click mein bhejein';
 
   @override
   String get phonePreviewQ => 'Phone par kaisa lagega?';
-
-  @override
-  String stickySummary(int count, int total) {
-    return '$count numbers · $total SMS';
-  }
 
   @override
   String get composeSubDesktop =>
@@ -3646,11 +3613,7 @@ class AppLocalizationsUrLatn extends AppLocalizationsUr {
   String get gatewayNotConnectedShort => 'Gateway connected nahi';
 
   @override
-  String get gatewayWarnMsg =>
-      'Android phone se rabta nahi — SMS queue ruk jayegi. Pehle gateway connect karein.';
-
-  @override
-  String get openGateway => 'Gateway kholo';
+  String get openGateway => 'Gateway kholein';
 
   @override
   String get modeSelected => 'Selected';
@@ -3715,25 +3678,18 @@ class AppLocalizationsUrLatn extends AppLocalizationsUr {
   String get makeGroup => 'Group banao';
 
   @override
-  String get noneSelectedTitle => 'Abhi koi number chuna nahi';
-
-  @override
-  String get noneSelectedMsg =>
-      'Database mein checkbox se numbers chunein, phir yahan wapas aayen.';
+  String get noneSelectedTitle => 'Abhi koi number select nahi.';
 
   @override
   String get openDatabase => 'Database kholo';
-
-  @override
-  String get willGoToSuffix => ' numbers ko jayega';
 
   @override
   String willGoToSuffixFor(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: ' numbers ko jayega',
-      one: ' number ko jayega',
+      other: ' numbers ko yeh message milega.',
+      one: ' number ko yeh message milega.',
     );
     return '$_temp0';
   }
@@ -3752,24 +3708,8 @@ class AppLocalizationsUrLatn extends AppLocalizationsUr {
       'Yahan apna message likhein…\n\nMasalan: Assalam-o-Alaikum! Hamari nayi offer…';
 
   @override
-  String get encUnicode => 'Urdu / Unicode';
-
-  @override
-  String get encGsm => 'English (GSM)';
-
-  @override
   String charsCount(int count) {
     return '$count characters';
-  }
-
-  @override
-  String charsLeft(int count) {
-    return '$count characters baqi is SMS mein';
-  }
-
-  @override
-  String longMessage(int segments, int per) {
-    return 'Lamba message $segments hisson mein jayega (har hissa $per characters) — kharcha ${segments}x.';
   }
 
   @override
@@ -3790,27 +3730,7 @@ class AppLocalizationsUrLatn extends AppLocalizationsUr {
   }
 
   @override
-  String get totalSms => 'Kul SMS (andazan kharcha)';
-
-  @override
-  String get packageLeftShort => 'Package baqi';
-
-  @override
   String get estTime => 'Andazan waqt';
-
-  @override
-  String estTimeValue(String duration, int secs) {
-    return '~$duration (${secs}s waqfa)';
-  }
-
-  @override
-  String dailyLimitWarn(int limit, int left) {
-    return 'Roz ki limit $limit hai — aaj sirf $left baqi. Baqi SMS limit ke baad jayenge.';
-  }
-
-  @override
-  String get testModeOnNote =>
-      'Test mode ON — asal SMS nahi jayenge (Settings se band karein).';
 
   @override
   String get simLabel => 'SMS · SIM 1';
@@ -4444,4 +4364,42 @@ class AppLocalizationsUrLatn extends AppLocalizationsUr {
 
   @override
   String get modeDemo => 'Demo mode';
+
+  @override
+  String smsPerNumberLong(int count) {
+    return 'Har number ko $count SMS';
+  }
+
+  @override
+  String summaryRecipients(String count) {
+    return '$count recipients';
+  }
+
+  @override
+  String summarySms(String count) {
+    return '$count SMS';
+  }
+
+  @override
+  String summaryLeftToday(String count) {
+    return 'Aaj $count baqi';
+  }
+
+  @override
+  String etaMinutes(int minutes) {
+    return '~$minutes min';
+  }
+
+  @override
+  String etaHours(int hours, int minutes) {
+    return '~$hours ghanta $minutes min';
+  }
+
+  @override
+  String get testModeConfirmNote => 'Test Mode ON hai — asli SMS nahi jayega.';
+
+  @override
+  String onlyLeftTodayNote(String count) {
+    return 'Aaj sirf $count SMS baqi hain — baqi nahi jayenge.';
+  }
 }

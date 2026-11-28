@@ -1381,19 +1381,19 @@ class AppLocalizationsEn extends AppLocalizations {
       'عید مبارک! آپ اور آپ کے اہل خانہ کو دلی مبارکباد۔ اللہ آپ کو ڈھیروں خوشیاں دے۔';
 
   @override
-  String get blockNoMessage => 'Write a message first';
+  String get blockNoMessage => 'Type a message to send.';
 
   @override
-  String get blockNoRecipients => 'No recipients — choose numbers';
+  String get blockNoRecipients => 'Choose who should receive this message.';
 
   @override
-  String get blockGateway => 'Gateway not connected — connect the phone first';
+  String get blockGateway => 'Connect your sending phone to send.';
 
   @override
-  String get blockRunning => 'A sending is already running — check the queue';
+  String get blockRunning => 'A sending is already running.';
 
   @override
-  String get blockPackage => 'Not enough SMS left in the package';
+  String get blockPackage => 'Not enough SMS left in the package.';
 
   @override
   String get sendConfirmTitle => 'Send now?';
@@ -1410,10 +1410,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get sendConfirmTestNote =>
-      '\n\nTest mode is ON — no real SMS will be sent, only a simulation.';
-
-  @override
   String get yesSend => 'Yes, send';
 
   @override
@@ -1428,18 +1424,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sendingStarted => 'Sending started!';
 
   @override
-  String get buildingQueue => 'Building queue…';
-
-  @override
   String get composeSubMobile => 'Write a message and send it in one click';
 
   @override
   String get phonePreviewQ => 'How will it look on a phone?';
-
-  @override
-  String stickySummary(int count, int total) {
-    return '$count numbers · $total SMS';
-  }
 
   @override
   String get composeSubDesktop =>
@@ -1449,11 +1437,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get gatewayNotConnectedShort => 'Gateway not connected';
 
   @override
-  String get gatewayWarnMsg =>
-      'No connection to the Android phone — the SMS queue will stop. Connect the gateway first.';
-
-  @override
-  String get openGateway => 'Open gateway';
+  String get openGateway => 'Open Gateway';
 
   @override
   String get modeSelected => 'Selected';
@@ -1530,25 +1514,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get makeGroup => 'Create group';
 
   @override
-  String get noneSelectedTitle => 'No numbers selected yet';
-
-  @override
-  String get noneSelectedMsg =>
-      'Select numbers with the checkboxes in the database, then come back here.';
+  String get noneSelectedTitle => 'No numbers selected yet.';
 
   @override
   String get openDatabase => 'Open database';
-
-  @override
-  String get willGoToSuffix => ' numbers will receive it';
 
   @override
   String willGoToSuffixFor(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: ' numbers will receive it',
-      one: ' number will receive it',
+      other: ' numbers will receive it.',
+      one: ' number will receive it.',
     );
     return '$_temp0';
   }
@@ -1567,24 +1544,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Write your message here…\n\nFor example: Hello! Our new offer…';
 
   @override
-  String get encUnicode => 'Urdu / Unicode';
-
-  @override
-  String get encGsm => 'English (GSM)';
-
-  @override
   String charsCount(int count) {
     return '$count characters';
-  }
-
-  @override
-  String charsLeft(int count) {
-    return '$count characters left in this SMS';
-  }
-
-  @override
-  String longMessage(int segments, int per) {
-    return 'Long message goes in $segments parts ($per characters each) — costs ${segments}x.';
   }
 
   @override
@@ -1611,27 +1572,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get totalSms => 'Total SMS (estimated cost)';
-
-  @override
-  String get packageLeftShort => 'Package left';
-
-  @override
   String get estTime => 'Estimated time';
-
-  @override
-  String estTimeValue(String duration, int secs) {
-    return '~$duration (${secs}s delay)';
-  }
-
-  @override
-  String dailyLimitWarn(int limit, int left) {
-    return 'Daily limit is $limit — only $left left today. The rest will go after the limit resets.';
-  }
-
-  @override
-  String get testModeOnNote =>
-      'Test mode ON — no real SMS will be sent (turn it off in Settings).';
 
   @override
   String get simLabel => 'SMS · SIM 1';
@@ -2264,4 +2205,43 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get modeDemo => 'Demo mode';
+
+  @override
+  String smsPerNumberLong(int count) {
+    return '$count SMS per number';
+  }
+
+  @override
+  String summaryRecipients(String count) {
+    return '$count recipients';
+  }
+
+  @override
+  String summarySms(String count) {
+    return '$count SMS';
+  }
+
+  @override
+  String summaryLeftToday(String count) {
+    return '$count left today';
+  }
+
+  @override
+  String etaMinutes(int minutes) {
+    return '~$minutes min';
+  }
+
+  @override
+  String etaHours(int hours, int minutes) {
+    return '~$hours h $minutes min';
+  }
+
+  @override
+  String get testModeConfirmNote =>
+      'Test Mode is on — no real SMS will be sent.';
+
+  @override
+  String onlyLeftTodayNote(String count) {
+    return 'Only $count SMS left today — the rest will not be sent.';
+  }
 }

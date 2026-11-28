@@ -1,17 +1,14 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/layout/responsive.dart';
-import '../../core/motion/motion.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/utils/sms_counter.dart';
 import '../../core/widgets/app_button.dart';
-import '../../core/widgets/app_dialogs.dart';
 import '../../core/widgets/app_toast.dart';
 import '../../core/widgets/badges.dart';
 import '../../core/widgets/brand.dart';
@@ -19,7 +16,6 @@ import '../../core/widgets/common.dart';
 import '../../data/app_store.dart';
 import '../../data/models.dart';
 import '../../data/remote/sms_channel.dart';
-import '../shared/shared_widgets.dart';
 import '../../l10n/l10n.dart';
 
 enum _To { all, group, selected }
@@ -29,11 +25,10 @@ String _draft = '';
 
 /// Screen 8 — Compose & Send SMS (the heart of the panel).
 ///
-/// Chat-style layout, like the phone's own Messages app: one screen,
-/// a compact recipient selector on top, the conversation area in the
-/// middle (recipients + the message as a chat bubble + a one-line
-/// summary) and the message box pinned to the bottom with a round
-/// send button. No stack of big cards, no long scrolling.
+/// Chat-style layout, like the phone's own Messages app: header, a
+/// recipient card, the message as a chat bubble with a one-line summary
+/// under it, and the message box pinned to the bottom. Text is kept to
+/// a minimum — this is read on a phone.
 class ComposeScreen extends StatefulWidget {
   const ComposeScreen({super.key, this.initialMode});
 
@@ -155,7 +150,7 @@ class _ComposeScreenState extends State<ComposeScreen> {
     // and the gateway fails just the overflow, with the reason shown.)
     final remainingToday = store.todayRemaining;
     if (remainingToday != null && remainingToday <= 0) {
-      return context.l10n.dailyLimitWarn(store.settings.dailyLimit, 0);
+      return context.l10n.dailyLimitUsedUp;
     }
     // The package block only applies when a package balance has
     // actually been entered in Settings. packageRemaining is 0 when it
@@ -172,96 +167,113 @@ class _ComposeScreenState extends State<ComposeScreen> {
   String _currentSimLabel(AppStore store) =>
       store.settings.simSlot < 0 ? context.l10n.simPhoneDefault : _simLabel(store.settings.simSlot);
 
-  /// Reference-design confirm dialog: a short summary card —
-  /// recipients, total SMS, sending SIM — with the Test Mode note
-  /// when it applies. Confirming runs the existing send flow.
+  /// Confirm dialog: recipients, total SMS and sending SIM, plus a
+  /// short note when it matters (Test Mode, or not enough of today's
+  /// limit for everyone). Confirming runs the existing send flow.
   Future<bool> _confirmSend(AppStore store, int recipientCount, int totalSms) async {
     final l = context.l10n;
-    final result = await showAppModal<bool>(
-      context,
-      maxWidth: 420,
+    final testMode = store.settings.testMode;
+    final remaining = store.todayRemaining;
+    final result = await showDialog<bool>(
+      context: context,
+      barrierColor: const Color(0x990F172A),
       builder: (ctx) {
         Widget row(String label, String value) => Padding(
-          padding: const EdgeInsets.symmetric(vertical: 7),
+          padding: const EdgeInsets.symmetric(vertical: 11),
           child: Row(
             children: [
+              Text(label, style: const TextStyle(fontSize: 14.5, color: AppColors.textMuted)),
+              const SizedBox(width: 16),
               Expanded(
-                child: Text(
-                  label,
-                  style: const TextStyle(fontSize: 14.5, color: AppColors.textMuted),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Flexible(
                 child: Text(
                   value,
                   textAlign: TextAlign.end,
-                  style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800),
+                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
                 ),
               ),
             ],
           ),
         );
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(l.sendThisMessage, style: AppText.h3),
-              const SizedBox(height: 10),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceAlt,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: AppColors.border),
-                ),
-                child: Column(
-                  children: [
-                    row(l.recipients, Fmt.number(recipientCount)),
-                    const Divider(height: 1),
-                    row(l.totalSmsShort, Fmt.number(totalSms)),
-                    const Divider(height: 1),
-                    row(l.sendFrom, _currentSimLabel(store)),
-                  ],
-                ),
-              ),
-              if (store.settings.testMode) ...[
-                const SizedBox(height: 12),
-                InfoBanner(
-                  tone: BannerTone.info,
-                  icon: Icons.science_outlined,
-                  message: l.sendConfirmTestNote.trim(),
-                ),
-              ],
-              const SizedBox(height: 18),
-              Row(
+        return Dialog(
+          backgroundColor: Colors.white,
+          insetPadding: const EdgeInsets.all(16),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 400),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(
-                    child: AppButton(
-                      label: l.cancel,
-                      variant: AppButtonVariant.outline,
-                      onPressed: () => Navigator.of(ctx).pop(false),
+                  Text(l.sendThisMessage, style: AppText.h3),
+                  const SizedBox(height: 14),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: Column(
+                      children: [
+                        row(l.recipients, Fmt.number(recipientCount)),
+                        const Divider(height: 1),
+                        row(l.totalSmsShort, Fmt.number(totalSms)),
+                        const Divider(height: 1),
+                        row(l.sendFrom, _currentSimLabel(store)),
+                      ],
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: AppButton(
-                      label: l.sendNow,
-                      icon: Icons.send_rounded,
-                      onPressed: () => Navigator.of(ctx).pop(true),
+                  if (testMode)
+                    _note(Icons.info_outline_rounded, l.testModeConfirmNote, AppColors.primary, AppColors.primaryTint)
+                  else if (remaining != null && totalSms > remaining)
+                    _note(
+                      Icons.warning_amber_rounded,
+                      l.onlyLeftTodayNote(Fmt.number(remaining)),
+                      AppColors.warningDark,
+                      AppColors.warningSoft,
                     ),
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: AppButton(
+                          label: l.cancel,
+                          variant: AppButtonVariant.outline,
+                          onPressed: () => Navigator.of(ctx).pop(false),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: AppButton(label: l.sendNow, onPressed: () => Navigator.of(ctx).pop(true)),
+                      ),
+                    ],
                   ),
                 ],
               ),
-            ],
+            ),
           ),
         );
       },
     );
     return result ?? false;
   }
+
+  Widget _note(IconData icon, String text, Color color, Color background) => Container(
+    margin: const EdgeInsets.only(top: 14),
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(12)),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 19, color: color),
+        const SizedBox(width: 9),
+        Expanded(
+          child: Text(text, style: TextStyle(fontSize: 13.5, height: 1.4, color: color)),
+        ),
+      ],
+    ),
+  );
 
   Future<void> _send() async {
     final store = context.readStore;
@@ -293,26 +305,38 @@ class _ComposeScreenState extends State<ComposeScreen> {
     final recipients = _recipients(store);
     final sms = SmsCount.of(_msg.text);
     final reason = _blockReason(store, recipients.length, sms);
-    final pad = mobile ? 16.0 : 24.0;
+    final pad = mobile ? 12.0 : 24.0;
 
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 780),
         child: Column(
           children: [
-            Padding(
-              padding: EdgeInsets.fromLTRB(pad, mobile ? 14 : 20, pad, 0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _header(context, store),
-                  const SizedBox(height: 14),
-                  if (!store.gatewayOnline) ...[_gatewayWarning(context), const SizedBox(height: 12)],
-                  _recipientBar(context, store, recipients).enter(context, index: 1),
-                ],
+            _header(context, store),
+            if (!store.gatewayOnline) _gatewayWarning(context),
+            // One scroll area: the card stays on top, the bubble and the
+            // summary sit at the bottom, and small screens (or an open
+            // keyboard) simply scroll.
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, c) => SingleChildScrollView(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: c.maxHeight),
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(pad, 12, pad, 12),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _recipientCard(context, store, recipients),
+                          ..._chatArea(context, store, recipients, sms),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
               ),
             ),
-            Expanded(child: _chatArea(context, store, recipients, sms)),
             _inputBar(context, store, recipients, sms, reason),
           ],
         ),
@@ -320,239 +344,240 @@ class _ComposeScreenState extends State<ComposeScreen> {
     );
   }
 
-  /// Screen header in the reference layout: send-icon mark, the
-  /// "New message" title with the app name under it, and a live
-  /// Connected / Offline pill driven by the same gatewayOnline
-  /// check the rest of the panel uses.
+  /// Send-icon mark, "New message" with the app name under it, and a
+  /// live Connected / Offline pill driven by the same gatewayOnline
+  /// check the rest of the panel uses. On phones this replaces the
+  /// shell's top bar, so it also covers the status-bar inset.
   Widget _header(BuildContext context, AppStore store) {
     final online = store.gatewayOnline;
-    return Row(
-      children: [
-        Container(
-          width: 42,
-          height: 42,
-          decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(12)),
-          child: const Icon(Icons.send_rounded, color: Colors.white, size: 21),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    final mobile = context.isMobile;
+    return Container(
+      decoration: mobile
+          ? const BoxDecoration(
+              color: Colors.white,
+              border: Border(bottom: BorderSide(color: AppColors.border)),
+            )
+          : null,
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(mobile ? 16 : 24, mobile ? 10 : 18, mobile ? 16 : 24, mobile ? 10 : 0),
+          child: Row(
             children: [
-              Text(
-                context.l10n.newMessage,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 17.5, fontWeight: FontWeight.w800),
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(12)),
+                child: const Icon(Icons.send_rounded, color: Colors.white, size: 20),
               ),
-              Text(
-                AppInfo.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 13, color: AppColors.textMuted),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      context.l10n.newMessage,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 17.5, fontWeight: FontWeight.w800),
+                    ),
+                    Text(
+                      AppInfo.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 12.5, color: AppColors.textMuted),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              GestureDetector(
+                onTap: () => context.go('/gateway'),
+                child: Pill(
+                  label: online ? context.l10n.statusConnected : context.l10n.statusOffline,
+                  color: online ? AppColors.successDark : AppColors.warningDark,
+                  background: online ? AppColors.successSoft : AppColors.warningSoft,
+                  dot: true,
+                ),
               ),
             ],
           ),
         ),
-        const SizedBox(width: 10),
-        Pill(
-          label: online ? context.l10n.statusConnected : context.l10n.statusOffline,
-          color: online ? AppColors.successDark : AppColors.warningDark,
-          background: online ? AppColors.successSoft : AppColors.warningSoft,
-          dot: true,
-          pulse: online,
-        ),
-      ],
+      ),
     );
   }
 
-  /// Amber "phone not connected" banner with a direct way to the
+  /// Amber "phone not connected" strip with a direct way to the
   /// Gateway screen — sending stays blocked until the phone is back.
   Widget _gatewayWarning(BuildContext context) => Container(
-    padding: const EdgeInsets.all(14),
-    decoration: BoxDecoration(
-      color: AppColors.warningSoft,
-      borderRadius: BorderRadius.circular(14),
-      border: Border.all(color: AppColors.warning.withValues(alpha: .45)),
-    ),
+    width: double.infinity,
+    padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+    color: AppColors.warningSoft,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Icon(Icons.warning_amber_rounded, size: 21, color: AppColors.warningDark),
+            const Icon(Icons.warning_amber_rounded, size: 20, color: AppColors.warningDark),
             const SizedBox(width: 10),
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    context.l10n.phoneNotConnected,
-                    style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: AppColors.warningDark),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    context.l10n.gatewayWarnMsg,
-                    style: const TextStyle(fontSize: 13, height: 1.35, color: AppColors.warningDark),
-                  ),
-                ],
+              child: Text(
+                context.l10n.phoneNotConnected,
+                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.warningDark),
               ),
             ),
           ],
         ),
-        const SizedBox(height: 10),
-        AppButton(
-          label: context.l10n.openGateway,
-          icon: Icons.phonelink_ring_rounded,
-          variant: AppButtonVariant.outline,
-          size: AppButtonSize.sm,
+        const SizedBox(height: 8),
+        OutlinedButton(
           onPressed: () => context.go('/gateway'),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: AppColors.warningDark,
+            backgroundColor: Colors.white,
+            side: const BorderSide(color: AppColors.warning),
+            minimumSize: const Size(0, 40),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          ),
+          child: Text(context.l10n.openGateway, style: const TextStyle(fontWeight: FontWeight.w700)),
         ),
       ],
     ),
-  ).animate().fadeIn().shakeX(hz: 3, amount: 4);
+  );
 
-  /// Compact recipient selector: one slim bar with a segmented
-  /// All / Group / Selected control, the mode's detail (group chips
-  /// or the "nothing selected" hint) and a single count line — the
-  /// same recipient count used by the summary and the send action.
-  Widget _recipientBar(BuildContext context, AppStore store, List<Contact> recipients) {
+  /// All / Group / Selected, the mode's detail, one count line and the
+  /// sending SIM — the same recipient count the summary and the send
+  /// action use.
+  Widget _recipientCard(BuildContext context, AppStore store, List<Contact> recipients) {
     final groupId = _effectiveGroupId(store);
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
+        borderRadius: BorderRadius.circular(18),
         boxShadow: AppShadows.card,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SegmentedTabs<_To>(
-            height: 46,
+            height: 48,
             value: _to,
             onChanged: (v) => setState(() {
               _to = v;
               if (v == _To.group) _groupId ??= store.groups.firstOrNull?.id;
             }),
             items: [
-              (value: _To.all, label: context.l10n.audAll, icon: Icons.groups_rounded),
-              (value: _To.group, label: context.l10n.group, icon: Icons.folder_shared_rounded),
-              (value: _To.selected, label: context.l10n.modeSelected, icon: Icons.checklist_rounded),
+              (value: _To.all, label: context.l10n.all, icon: null),
+              (value: _To.group, label: context.l10n.group, icon: null),
+              (value: _To.selected, label: context.l10n.modeSelected, icon: null),
             ],
           ),
-          AnimatedSize(
-            duration: const Duration(milliseconds: 300),
-            curve: Motion.emphasized,
-            child: switch (_to) {
-              _To.group => Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: store.groups.isEmpty
-                    ? InfoBanner(
-                        tone: BannerTone.warning,
-                        message: context.l10n.noGroupMade,
-                        action: TextButton(onPressed: () => context.go('/groups'), child: Text(context.l10n.makeGroup)),
-                      )
-                    : Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          for (final (i, g) in store.groups.indexed)
-                            FilterChipX(
-                              label: g.name,
-                              count: store.groupCount(g.id),
-                              color: g.color,
-                              selected: groupId == g.id,
-                              checkWhenSelected: true,
-                              onTap: () => setState(() => _groupId = g.id),
-                            ).animate(delay: (40 * i).ms).fadeIn().slideX(begin: .2, end: 0),
-                        ],
-                      ),
+          if (_to == _To.group) ...[
+            const SizedBox(height: 12),
+            if (store.groups.isEmpty) ...[
+              _mutedLine(context.l10n.noGroupMade),
+              _linkButton(Icons.add_rounded, context.l10n.makeGroup, () => context.go('/groups')),
+            ] else
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final g in store.groups)
+                    _groupChip(
+                      name: g.name,
+                      count: store.groupCount(g.id),
+                      selected: groupId == g.id,
+                      onTap: () => setState(() => _groupId = g.id),
+                    ),
+                ],
               ),
-              _To.selected when store.selectedContacts.isEmpty => Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: InfoBanner(
-                  tone: BannerTone.info,
-                  title: context.l10n.noneSelectedTitle,
-                  message: context.l10n.noneSelectedMsg,
-                  action: TextButton.icon(
-                    onPressed: () => context.go('/numbers'),
-                    style: TextButton.styleFrom(padding: EdgeInsets.zero),
-                    icon: const Icon(Icons.contacts_rounded, size: 18),
-                    label: Text(context.l10n.chooseFromDatabase, style: TextStyle(fontWeight: FontWeight.w700)),
-                  ),
-                ),
-              ),
-              _ => const SizedBox(width: double.infinity),
-            },
-          ),
+          ],
+          if (_to == _To.selected && recipients.isEmpty) ...[
+            const SizedBox(height: 12),
+            _mutedLine(context.l10n.noneSelectedTitle),
+            _linkButton(Icons.storage_rounded, context.l10n.chooseFromDatabase, () => context.go('/numbers')),
+          ],
           const SizedBox(height: 12),
           Row(
             children: [
-              Icon(
-                recipients.isEmpty ? Icons.person_off_outlined : Icons.campaign_rounded,
-                size: 20,
-                color: recipients.isEmpty ? AppColors.textMuted : AppColors.success,
-              ),
-              const SizedBox(width: 8),
+              const Icon(Icons.people_outline_rounded, size: 20, color: AppColors.textMuted),
+              const SizedBox(width: 9),
               Expanded(
-                // Count and its suffix share one baseline, so the line
-                // reads as a single sentence at any width.
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  textBaseline: TextBaseline.alphabetic,
-                  children: [
-                    AnimatedCount(
-                      value: recipients.length,
-                      duration: const Duration(milliseconds: 600),
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                        color: recipients.isEmpty ? AppColors.textMuted : AppColors.successDark,
-                      ),
-                    ),
-                    Flexible(
-                      child: Text(
-                        // Plural-aware: "1 number will receive it",
-                        // not "1 numbers will receive it".
-                        context.l10n.willGoToSuffixFor(recipients.length),
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                          color: recipients.isEmpty ? AppColors.textMuted : AppColors.successDark,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              if (recipients.isNotEmpty)
-                SizedBox(
-                  height: 28,
-                  width: 22.0 * math.min(4, recipients.length) + 8,
-                  child: Stack(
+                child: Text.rich(
+                  TextSpan(
                     children: [
-                      for (var i = 0; i < math.min(4, recipients.length); i++)
-                        Positioned(
-                          left: i * 20.0,
-                          child: Container(
-                            padding: const EdgeInsets.all(2),
-                            decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-                            child: InitialsAvatar(name: recipients[i].name, size: 24),
-                          ),
-                        ),
+                      TextSpan(
+                        text: Fmt.number(recipients.length),
+                        style: const TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                      // Plural-aware: "1 number will receive it".
+                      TextSpan(text: context.l10n.willGoToSuffixFor(recipients.length)),
                     ],
                   ),
+                  style: const TextStyle(fontSize: 14.5),
                 ),
+              ),
             ],
           ),
           const SizedBox(height: 12),
           const Divider(height: 1),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           _simRow(context, store),
         ],
+      ),
+    );
+  }
+
+  Widget _mutedLine(String text) => Text(text, style: const TextStyle(fontSize: 14, color: AppColors.textMuted));
+
+  Widget _linkButton(IconData icon, String label, VoidCallback onTap) => Align(
+    alignment: AlignmentDirectional.centerStart,
+    child: TextButton.icon(
+      onPressed: onTap,
+      style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 4)),
+      icon: Icon(icon, size: 18),
+      label: Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
+    ),
+  );
+
+  Widget _groupChip({required String name, required int count, required bool selected, required VoidCallback onTap}) {
+    final fg = selected ? Colors.white : AppColors.text;
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Material(
+        color: selected ? AppColors.primary : Colors.white,
+        shape: StadiumBorder(side: BorderSide(color: selected ? AppColors.primary : AppColors.borderStrong)),
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (selected) ...[
+                  const Icon(Icons.check_rounded, size: 17, color: Colors.white),
+                  const SizedBox(width: 6),
+                ],
+                Flexible(
+                  child: Text(
+                    name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: fg),
+                  ),
+                ),
+                const SizedBox(width: 7),
+                Text(
+                  Fmt.number(count),
+                  style: TextStyle(fontSize: 13.5, color: selected ? Colors.white70 : AppColors.textMuted),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -566,8 +591,8 @@ class _ComposeScreenState extends State<ComposeScreen> {
     final selected = store.settings.simSlot;
     return Row(
       children: [
-        Text(context.l10n.sendFrom, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
-        const SizedBox(width: 10),
+        Text('${context.l10n.sendFrom}:', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+        const SizedBox(width: 12),
         Expanded(
           child: PopupMenuButton<int>(
             tooltip: context.l10n.sendingSim,
@@ -603,7 +628,7 @@ class _ComposeScreenState extends State<ComposeScreen> {
                 ),
             ],
             child: Container(
-              height: 48,
+              height: 46,
               padding: const EdgeInsets.symmetric(horizontal: 12),
               decoration: BoxDecoration(
                 color: AppColors.surfaceAlt,
@@ -612,8 +637,6 @@ class _ComposeScreenState extends State<ComposeScreen> {
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.sim_card_rounded, size: 19, color: AppColors.textMuted),
-                  const SizedBox(width: 9),
                   Expanded(
                     child: Text(
                       _currentSimLabel(store),
@@ -632,352 +655,263 @@ class _ComposeScreenState extends State<ComposeScreen> {
     );
   }
 
-  /// The conversation area: warnings (if any), the message as a chat
-  /// bubble and one compact summary line — recipients, total SMS,
-  /// left today, estimated time. Everything the old Summary card
-  /// showed, in a fraction of the space.
-  Widget _chatArea(BuildContext context, AppStore store, List<Contact> recipients, SmsCount sms) {
-    final mobile = context.isMobile;
-    final s = store.settings;
-    final segments = math.max(1, sms.segments);
-    final total = recipients.length * (sms.characters == 0 ? 0 : segments);
+  bool _isRtl(String text) => RegExp(r'[؀-ۿ]').hasMatch(text);
+
+  /// "~1 min", "~1 h 22 min" — the delay between messages, rounded up.
+  String _eta(int count, int delaySeconds) {
+    final minutes = math.max(1, (count * delaySeconds / 60).ceil());
+    if (minutes < 60) return context.l10n.etaMinutes(minutes);
+    return context.l10n.etaHours(minutes ~/ 60, minutes % 60);
+  }
+
+  /// The message as a chat bubble (or a quiet placeholder) and one
+  /// summary line: recipients, total SMS, left today, estimated time.
+  /// Returned as separate pieces so the page can space them out.
+  List<Widget> _chatArea(BuildContext context, AppStore store, List<Contact> recipients, SmsCount sms) {
+    final l = context.l10n;
+    final total = recipients.length * sms.segments;
     // Remaining today = daily limit − SMS actually sent today (segment
     // weighted, real delivery results). Null when no limit is set.
     final remaining = store.todayRemaining;
-    final afterRemaining = remaining == null ? null : remaining - total;
-    final eta = Duration(seconds: recipients.length * s.delaySeconds);
-    final afterPackage = s.packageRemaining - total;
     final text = _msg.text;
     final empty = text.trim().isEmpty;
-    final rtl = RegExp(r'[؀-ۿ]').hasMatch(text);
+    const muted = TextStyle(fontSize: 12.5, color: AppColors.textMuted);
 
-    Widget fact(String label, String value, {Color? color}) => Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text('$label: ', style: const TextStyle(fontSize: 13.5, color: AppColors.textMuted)),
+    final facts = <Widget>[
+      Text(l.summaryRecipients(Fmt.number(recipients.length)), style: muted),
+      Text(l.summarySms(Fmt.number(total)), style: muted),
+      if (remaining != null)
         Text(
-          value,
-          style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: color ?? AppColors.text),
+          l.summaryLeftToday(Fmt.number(remaining)),
+          style: remaining <= 0 ? muted.copyWith(color: AppColors.warningDark, fontWeight: FontWeight.w800) : muted,
         ),
+      Text(_eta(recipients.length, store.settings.delaySeconds), style: muted),
+    ];
+
+    final summary = Wrap(
+      alignment: WrapAlignment.center,
+      spacing: 8,
+      runSpacing: 4,
+      children: [
+        for (final (i, fact) in facts.indexed) ...[
+          if (i > 0) const Text('•', style: TextStyle(fontSize: 12.5, color: AppColors.textSubtle)),
+          fact,
+        ],
       ],
     );
 
-    return SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(mobile ? 16 : 24, 14, mobile ? 16 : 24, 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (remaining != null && total > remaining && total > 0) ...[
-            InfoBanner(tone: BannerTone.warning, message: context.l10n.dailyLimitWarn(s.dailyLimit, remaining)),
-            const SizedBox(height: 10),
-          ],
-          if (s.testMode) ...[
-            InfoBanner(tone: BannerTone.info, icon: Icons.science_outlined, message: context.l10n.testModeOnNote),
-            const SizedBox(height: 10),
-          ],
-          Center(
-            child: Text(context.l10n.today, style: TextStyle(fontSize: 11.5, color: AppColors.textMuted)),
-          ),
-          const SizedBox(height: 10),
-          if (empty)
-            // Empty preview: a quiet placeholder where the bubble
-            // will appear once the user starts typing.
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 26),
-              child: Column(
-                children: [
-                  Container(
-                    width: 54,
-                    height: 54,
-                    decoration: BoxDecoration(color: AppColors.primaryTint, borderRadius: BorderRadius.circular(16)),
-                    child: const Icon(Icons.chat_bubble_outline_rounded, size: 26, color: AppColors.primary),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    context.l10n.msgPreviewEmpty,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 13.5, color: AppColors.textMuted),
-                  ),
-                ],
-              ),
-            )
-          else
-            Align(
-              alignment: Alignment.centerRight,
-              child: AnimatedSize(
-                duration: const Duration(milliseconds: 220),
-                alignment: Alignment.topRight,
-                child: Container(
-                  constraints: BoxConstraints(maxWidth: mobile ? 300 : 520),
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                  decoration: const BoxDecoration(
-                    color: AppColors.primary,
-                    borderRadius: BorderRadius.only(
-                      topLeft: Radius.circular(18),
-                      topRight: Radius.circular(4),
-                      bottomLeft: Radius.circular(18),
-                      bottomRight: Radius.circular(18),
-                    ),
-                  ),
-                  child: Text(
-                    text,
-                    textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
-                    style: const TextStyle(fontSize: 15, height: 1.45, color: Colors.white),
-                  ),
-                ),
-              ),
-            ),
-          if (!empty)
-            Padding(
-              padding: const EdgeInsets.only(top: 6, right: 4),
-              child: Text(
-                '${Fmt.time(DateTime.now())} · ${context.l10n.smsCount(segments)}',
-                textAlign: TextAlign.right,
-                style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
-              ),
-            ),
-          const SizedBox(height: 16),
-          Wrap(
-            spacing: 8,
-            runSpacing: 6,
-            alignment: WrapAlignment.center,
-            crossAxisAlignment: WrapCrossAlignment.center,
+    if (empty) {
+      return [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 20),
+          child: Column(
             children: [
-              fact(context.l10n.recipients, Fmt.number(recipients.length)),
-              const Text('•', style: TextStyle(color: AppColors.textSubtle)),
-              fact(context.l10n.totalSms, Fmt.number(total)),
-              const Text('•', style: TextStyle(color: AppColors.textSubtle)),
-              fact(
-                context.l10n.leftToday,
-                remaining == null
-                    ? '—'
-                    : total == 0
-                    ? Fmt.number(remaining)
-                    : '${Fmt.number(remaining)} → ${Fmt.number(afterRemaining!)}',
-                // An exhausted limit reads as a warning, not a fact:
-                // "0 left today" in orange/red like the design.
-                color: (remaining != null && remaining <= 0)
-                    ? AppColors.danger
-                    : afterRemaining != null && afterRemaining < 0
-                    ? AppColors.danger
-                    : null,
+              Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(color: AppColors.primaryTint, borderRadius: BorderRadius.circular(14)),
+                child: const Icon(Icons.chat_bubble_outline_rounded, size: 24, color: AppColors.primary),
               ),
-              // The manually entered package balance is only shown
-              // when one was actually entered in Settings — at 0
-              // (never set) it used to sit as a misleading "0 left".
-              if (s.packageRemaining > 0) ...[
-                const Text('•', style: TextStyle(color: AppColors.textSubtle)),
-                fact(
-                  context.l10n.packageLeftShort,
-                  total == 0
-                      ? Fmt.number(s.packageRemaining)
-                      : '${Fmt.number(s.packageRemaining)} → ${Fmt.number(afterPackage)}',
-                  color: afterPackage < 0 ? AppColors.danger : null,
-                ),
-              ],
-              if (recipients.isNotEmpty) ...[
-                const Text('•', style: TextStyle(color: AppColors.textSubtle)),
-                fact(context.l10n.estTime, context.l10n.estTimeValue(context.l10n.duration(eta), s.delaySeconds)),
-              ],
+              const SizedBox(height: 12),
+              Text(l.msgPreviewEmpty, textAlign: TextAlign.center, style: muted.copyWith(fontSize: 13.5)),
             ],
           ),
-          // One-line state notes under the stats, matching the
-          // reference states: limit used up, or phone disconnected.
-          if (remaining != null && remaining <= 0) ...[
-            const SizedBox(height: 12),
-            Text(
-              context.l10n.dailyLimitUsedUp,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.warningDark),
+        ),
+        summary,
+      ];
+    }
+
+    return [
+      Padding(
+        padding: const EdgeInsets.only(top: 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: Container(
+                constraints: BoxConstraints(maxWidth: context.isMobile ? 280 : 520),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                decoration: const BoxDecoration(
+                  color: AppColors.primary,
+                  borderRadius: BorderRadiusDirectional.only(
+                    topStart: Radius.circular(18),
+                    topEnd: Radius.circular(18),
+                    bottomStart: Radius.circular(18),
+                    bottomEnd: Radius.circular(4),
+                  ),
+                ),
+                child: Text(
+                  text,
+                  textDirection: _isRtl(text) ? TextDirection.rtl : TextDirection.ltr,
+                  style: const TextStyle(fontSize: 14.5, height: 1.55, color: Colors.white),
+                ),
+              ),
             ),
-          ] else if (!store.gatewayOnline) ...[
+            const SizedBox(height: 6),
+            Text(l.smsPerNumberLong(sms.segments), textAlign: TextAlign.end, style: muted),
             const SizedBox(height: 12),
-            Text(
-              context.l10n.blockGateway,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.warningDark),
-            ),
+            summary,
           ],
-        ],
+        ),
       ),
-    );
+    ];
   }
 
-  /// Chat-style input bar pinned to the bottom: segment meter, the
-  /// block reason (or live count line), then templates button, the
-  /// message field and a round send button.
+  /// Pinned to the bottom: one status line (why sending is blocked, and
+  /// the character / SMS count), then templates, message box and send.
   Widget _inputBar(BuildContext context, AppStore store, List<Contact> recipients, SmsCount sms, String? reason) {
-    final segFill = sms.characters == 0 ? 0.0 : 1 - (sms.remaining / sms.perSegment);
+    final l = context.l10n;
     final canSend = reason == null && !_sending;
+    // Once there is a message and someone to get it, whatever still
+    // blocks sending needs fixing, so it reads as a warning.
+    final warning = _msg.text.trim().isNotEmpty && recipients.isNotEmpty;
+    final running = reason == l.blockRunning;
     return Container(
       decoration: const BoxDecoration(
         color: Colors.white,
         border: Border(top: BorderSide(color: AppColors.border)),
-        boxShadow: AppShadows.bar,
       ),
       child: SafeArea(
         top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Meter(value: segFill, color: sms.unicode ? AppColors.violet : AppColors.primary, height: 4),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+        child: Padding(
+          // On phones the raised Send tab of the bottom bar pokes up into
+          // this area, so leave room under the message box.
+          padding: EdgeInsets.fromLTRB(12, 10, 12, context.isMobile ? 22 : 10),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 6,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      Pill(
-                        label: sms.unicode ? context.l10n.encUnicode : context.l10n.encGsm,
-                        color: sms.unicode ? AppColors.violet : AppColors.primary,
-                        icon: sms.unicode ? Icons.translate_rounded : Icons.abc_rounded,
-                      ),
-                      Pill(
-                        label: context.l10n.charsCount(sms.characters),
-                        color: AppColors.textMuted,
-                        background: AppColors.bg,
-                      ),
-                      Pill(
-                            label: context.l10n.smsCount(sms.segments),
-                            color: sms.segments > 1 ? AppColors.warningDark : AppColors.success,
-                            icon: Icons.sms_rounded,
-                          )
-                          .animate(key: ValueKey(sms.segments))
-                          .scaleXY(begin: .8, end: 1, curve: Curves.easeOutBack, duration: 350.ms),
-                      if (sms.characters > 0) Text(context.l10n.charsLeft(sms.remaining), style: AppText.caption),
-                      if (sms.segments > 1)
-                        Text(
-                          context.l10n.longMessage(sms.segments, sms.perSegment),
-                          style: AppText.caption.copyWith(color: AppColors.warningDark),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 250),
-                    child: Text(
-                      reason ?? context.l10n.stickySummary(recipients.length, recipients.length * sms.segments),
-                      key: ValueKey(reason ?? 'ok'),
-                      style: TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w600,
-                        color: reason == null ? AppColors.successDark : AppColors.textMuted,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      PopupMenuButton<String>(
-                        tooltip: context.l10n.templates,
-                        onSelected: (t) => setState(() {
-                          _msg.text = t;
-                          _msg.selection = TextSelection.collapsed(offset: t.length);
-                        }),
-                        itemBuilder: (_) => [
-                          for (final (title, text) in _templates(context.l10n))
-                            PopupMenuItem(
-                              value: text,
-                              height: 56,
-                              child: SizedBox(
-                                width: 280,
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
-                                    Text(
-                                      text,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: AppText.caption.copyWith(fontSize: 13),
-                                    ),
-                                  ],
-                                ),
+                  Expanded(
+                    child: reason == null
+                        ? const SizedBox.shrink()
+                        : GestureDetector(
+                            // A running campaign is one tap away.
+                            onTap: running ? () => context.go('/queue') : null,
+                            child: Text(
+                              reason,
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                                color: warning ? AppColors.warningDark : AppColors.textMuted,
                               ),
                             ),
-                        ],
-                        child: Container(
-                          width: 48,
-                          height: 48,
-                          decoration: const BoxDecoration(color: AppColors.primaryTint, shape: BoxShape.circle),
-                          child: const Icon(Icons.auto_awesome_rounded, color: AppColors.primary, size: 22),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: TextField(
-                          controller: _msg,
-                          minLines: 1,
-                          maxLines: 5,
-                          onChanged: (_) => setState(() {}),
-                          style: const TextStyle(fontSize: 16, height: 1.4),
-                          decoration: InputDecoration(
-                            hintText: context.l10n.composeInputHint,
-                            hintMaxLines: 1,
-                            filled: true,
-                            fillColor: AppColors.surfaceAlt,
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(24),
-                              borderSide: BorderSide.none,
-                            ),
-                            enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(24),
-                              borderSide: BorderSide.none,
-                            ),
-                            focusedBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(24),
-                              borderSide: const BorderSide(color: AppColors.primary, width: 1.4),
-                            ),
                           ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Semantics(
-                        button: true,
-                        label: context.l10n.navSend,
-                        child: Material(
-                          color: canSend ? AppColors.primary : AppColors.disabledBg,
-                          shape: const CircleBorder(),
-                          child: InkWell(
-                            customBorder: const CircleBorder(),
-                            onTap: canSend ? _send : null,
-                            child: SizedBox(
-                              width: 52,
-                              height: 52,
-                              child: _sending
-                                  ? const Padding(
-                                      padding: EdgeInsets.all(14),
-                                      child: CircularProgressIndicator(strokeWidth: 2.6, color: Colors.white),
-                                    )
-                                  : Icon(
-                                      Icons.send_rounded,
-                                      color: canSend ? Colors.white : AppColors.disabledFg,
-                                      size: 24,
-                                    ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
                   ),
-                  if (_sending)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: Text(context.l10n.buildingQueue, style: AppText.caption, textAlign: TextAlign.center),
-                    ),
+                  const SizedBox(width: 12),
+                  Text(
+                    '${l.charsCount(sms.characters)} · ${l.smsCount(sms.segments)}',
+                    style: const TextStyle(fontSize: 12.5, color: AppColors.textMuted),
+                  ),
                 ],
               ),
-            ),
-          ],
+              const SizedBox(height: 8),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  PopupMenuButton<String>(
+                    tooltip: l.templates,
+                    onSelected: (t) => setState(() {
+                      _msg.text = t;
+                      _msg.selection = TextSelection.collapsed(offset: t.length);
+                    }),
+                    itemBuilder: (_) => [
+                      for (final (title, text) in _templates(l))
+                        PopupMenuItem(
+                          value: text,
+                          height: 56,
+                          child: SizedBox(
+                            width: 280,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+                                Text(
+                                  text,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppText.caption.copyWith(fontSize: 13),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                    ],
+                    child: Container(
+                      width: 46,
+                      height: 46,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(color: AppColors.borderStrong),
+                      ),
+                      child: const Icon(Icons.description_outlined, color: AppColors.primary, size: 21),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: TextField(
+                      controller: _msg,
+                      minLines: 1,
+                      maxLines: 2,
+                      onChanged: (_) => setState(() {}),
+                      textDirection: _msg.text.isEmpty
+                          ? null
+                          : (_isRtl(_msg.text) ? TextDirection.rtl : TextDirection.ltr),
+                      style: const TextStyle(fontSize: 15, height: 1.4),
+                      decoration: InputDecoration(
+                        hintText: l.composeInputHint,
+                        hintMaxLines: 1,
+                        isDense: true,
+                        filled: true,
+                        fillColor: AppColors.surfaceAlt,
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12.5),
+                        border: _fieldBorder(AppColors.borderStrong),
+                        enabledBorder: _fieldBorder(AppColors.borderStrong),
+                        focusedBorder: _fieldBorder(AppColors.primary),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Semantics(
+                    button: true,
+                    enabled: canSend,
+                    label: l.navSend,
+                    child: Material(
+                      color: canSend ? AppColors.primary : AppColors.disabledBg,
+                      shape: const CircleBorder(),
+                      child: InkWell(
+                        customBorder: const CircleBorder(),
+                        onTap: canSend ? _send : null,
+                        child: SizedBox(
+                          width: 48,
+                          height: 48,
+                          child: _sending
+                              ? const Padding(
+                                  padding: EdgeInsets.all(13),
+                                  child: CircularProgressIndicator(strokeWidth: 2.6, color: Colors.white),
+                                )
+                              : Icon(
+                                  Icons.send_rounded,
+                                  color: canSend ? Colors.white : AppColors.disabledFg,
+                                  size: 22,
+                                ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
-    ).animate().slideY(begin: 1, end: 0, delay: 150.ms, duration: 520.ms, curve: Motion.emphasized);
+    );
   }
+
+  OutlineInputBorder _fieldBorder(Color color) => OutlineInputBorder(
+    borderRadius: BorderRadius.circular(24),
+    borderSide: BorderSide(color: color),
+  );
 }
