@@ -79,6 +79,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statusFailed => 'Failed';
 
   @override
+  String get statusUnconfirmed => 'Not confirmed';
+
+  @override
   String get statusPending => 'Pending';
 
   @override
