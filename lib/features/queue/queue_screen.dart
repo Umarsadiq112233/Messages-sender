@@ -75,7 +75,9 @@ class _QueueScreenState extends State<QueueScreen> {
 
   List<DeliveryLog> _ordered(Campaign c) {
     final sending = c.logs.where((l) => l.status == DeliveryStatus.sending);
-    final done = c.logs.where((l) => l.status == DeliveryStatus.sent || l.status == DeliveryStatus.failed).toList()
+    final done = c.logs
+        .where((l) => l.status == DeliveryStatus.sent || l.status == DeliveryStatus.failed || l.status == DeliveryStatus.unconfirmed)
+        .toList()
       ..sort((a, b) => (b.time ?? DateTime(0)).compareTo(a.time ?? DateTime(0)));
     final pending = c.logs.where((l) => l.status == DeliveryStatus.pending);
     final all = [...sending, ...done, ...pending];
@@ -733,6 +735,8 @@ class _LogRow extends StatelessWidget {
         size: 26,
       ),
       DeliveryStatus.failed => const Icon(Icons.cancel_rounded, key: ValueKey('x'), color: AppColors.danger, size: 26),
+      DeliveryStatus.unconfirmed =>
+        const Icon(Icons.help_rounded, key: ValueKey('u'), color: AppColors.warning, size: 26),
     };
     return AnimatedContainer(
       duration: const Duration(milliseconds: 300),
@@ -773,14 +777,16 @@ class _LogRow extends StatelessWidget {
                   style: AppText.bodyStrong.copyWith(fontSize: 15.5),
                 ),
                 Text(
-                  log.status == DeliveryStatus.failed && log.reason != null
+                  (log.status == DeliveryStatus.failed || log.status == DeliveryStatus.unconfirmed) && log.reason != null
                       ? '${Phone.format(log.phone)} · ${context.l10n.failReason(log.reason!)}'
                       : Phone.format(log.phone),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppText.caption.copyWith(
                     fontSize: 14,
-                    color: log.status == DeliveryStatus.failed ? AppColors.danger : AppColors.textMuted,
+                    color: log.status == DeliveryStatus.failed
+                        ? AppColors.danger
+                        : (log.status == DeliveryStatus.unconfirmed ? AppColors.warning : AppColors.textMuted),
                   ),
                 ),
               ],
