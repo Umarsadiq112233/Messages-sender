@@ -38,7 +38,7 @@ class AppShell extends StatelessWidget {
         // Compose draws its own header (title + connection pill).
         appBar: location == Nav.send.path || reports ? null : _MobileTopBar(location: location),
         body: child,
-        bottomNavigationBar: sub || reports ? null : _BottomNav(location: location),
+        bottomNavigationBar: sub ? null : _BottomNav(location: location),
       );
     }
     return Scaffold(
