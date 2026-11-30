@@ -43,3 +43,13 @@ alter table public.delivery_logs
   check (reason in ('networkBusy', 'numberOff', 'timeout', 'lowBalance',
                     'notExist', 'stopped', 'noPermission', 'noSim',
                     'limitReached'));
+
+-- 5) Delivery timeout status: a send whose radio result timed out is
+--    stored as 'unconfirmed' (the carrier may have delivered it), so
+--    the status check must allow that value ────────────────────────
+alter table public.delivery_logs
+  drop constraint if exists delivery_logs_status_check;
+
+alter table public.delivery_logs
+  add constraint delivery_logs_status_check
+  check (status in ('pending', 'sending', 'sent', 'failed', 'unconfirmed'));
