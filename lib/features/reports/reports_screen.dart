@@ -6,7 +6,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../app/shell/app_shell.dart';
 import '../../core/layout/responsive.dart';
 import '../../core/motion/motion.dart';
 import '../../core/theme/app_colors.dart';
@@ -252,15 +251,14 @@ class _ReportsScreenState extends State<ReportsScreen> {
                   children: [
                     Row(
                       children: [
-                        IconButton(
-                          icon: Icon(campaign == null ? Icons.menu_rounded : Icons.arrow_back_rounded),
-                          color: Colors.white,
-                          iconSize: 26,
-                          tooltip: campaign == null ? context.l10n.rptMenu : context.l10n.backTooltip,
-                          onPressed: campaign == null
-                              ? () => showAppMenu(context, full: true)
-                              : () => _setCampaign(null),
-                        ),
+                        if (campaign != null)
+                          IconButton(
+                            icon: const Icon(Icons.arrow_back_rounded),
+                            color: Colors.white,
+                            iconSize: 26,
+                            tooltip: context.l10n.backTooltip,
+                            onPressed: () => _setCampaign(null),
+                          ),
                         const SizedBox(width: 4),
                         const Expanded(
                           child: Text(
