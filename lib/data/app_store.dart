@@ -227,7 +227,12 @@ class AppStore extends ChangeNotifier with WidgetsBindingObserver {
       // stay active forever and block Compose with "already running".
       for (final c in campaigns.where((c) => c.state == CampaignState.running)) {
         if (c.logs.isNotEmpty &&
-            c.logs.every((l) => l.status == DeliveryStatus.sent || l.status == DeliveryStatus.failed)) {
+            c.logs.every(
+              (l) =>
+                  l.status == DeliveryStatus.sent ||
+                  l.status == DeliveryStatus.failed ||
+                  l.status == DeliveryStatus.unconfirmed,
+            )) {
           c
             ..state = CampaignState.completed
             ..finishedAt = c.finishedAt ?? DateTime.now();
@@ -313,11 +318,16 @@ class AppStore extends ChangeNotifier with WidgetsBindingObserver {
           // campaign is driven locally, so only final results are applied.
           final r = p.newRecord;
           final status = r['status'];
-          if (status != 'sent' && status != 'failed') return;
+          if (status != 'sent' && status != 'failed' && status != 'unconfirmed') return;
           for (final c in campaigns) {
             if (c.id != r['campaign_id']) continue;
             final log = c.logs.where((l) => l.id == r['id']).firstOrNull;
-            if (log == null || log.status == DeliveryStatus.sent || log.status == DeliveryStatus.failed) return;
+            if (log == null ||
+                log.status == DeliveryStatus.sent ||
+                log.status == DeliveryStatus.failed ||
+                log.status == DeliveryStatus.unconfirmed) {
+              return;
+            }
             final fresh = SupabaseRepo.logFromRow(r);
             log
               ..status = fresh.status
