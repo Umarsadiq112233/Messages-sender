@@ -19,8 +19,9 @@ import '../../l10n/l10n.dart';
 
 /// Shared layout for every signed-in screen.
 /// Desktop ≥1024: full sidebar. Tablet: icon-only rail. Mobile: top bar +
-/// bottom navigation (Dashboard, Database, Send SMS, Reports) — always
-/// visible; tab screens swap inside this shell's body (IndexedStack).
+/// bottom navigation with every main section (Dashboard, Database, Groups,
+/// Send SMS, Queue, Reports, Gateway, Settings) — always visible; tab
+/// screens swap inside this shell's body (IndexedStack).
 class AppShell extends StatelessWidget {
   const AppShell({super.key, required this.location, required this.child, this.navigationShell});
 
@@ -963,11 +964,18 @@ class _BottomNav extends StatelessWidget {
   final String location;
   final StatefulNavigationShell? navigationShell;
 
+  /// Active router branch for the current location (branch order:
+  /// dashboard 0, numbers 1, groups 2, send 3, queue 4, reports 5,
+  /// settings 6, gateway 7).
   int get _index {
     if (location.startsWith('/dashboard')) return 0;
     if (location.startsWith('/numbers')) return 1;
-    if (location.startsWith('/send') || location.startsWith('/queue')) return 2;
-    if (location.startsWith('/reports')) return 3;
+    if (location.startsWith('/groups')) return 2;
+    if (location.startsWith('/send')) return 3;
+    if (location.startsWith('/queue')) return 4;
+    if (location.startsWith('/reports')) return 5;
+    if (location.startsWith('/settings')) return 6;
+    if (location.startsWith('/gateway')) return 7;
     return -1;
   }
 
@@ -1011,18 +1019,42 @@ class _BottomNav extends StatelessWidget {
                 active: idx == 1,
                 onTap: () => _goBranch(context, 1, Nav.numbers.path),
               ),
+              _BottomItem(
+                label: context.l10n.navGroups,
+                item: Nav.groups,
+                active: idx == 2,
+                onTap: () => _goBranch(context, 2, Nav.groups.path),
+              ),
               Expanded(
                 child: _CenterSend(
-                  active: idx == 2,
+                  active: idx == 3,
                   progress: running?.progress,
                   onTap: () => _goBranch(context, 3, Nav.send.path),
                 ),
               ),
               _BottomItem(
+                label: context.l10n.navQueueShort,
+                item: Nav.queue,
+                active: idx == 4,
+                onTap: () => _goBranch(context, 4, Nav.queue.path),
+              ),
+              _BottomItem(
                 label: context.l10n.navReports,
                 item: Nav.reports,
-                active: idx == 3,
+                active: idx == 5,
                 onTap: () => _goBranch(context, 5, Nav.reports.path),
+              ),
+              _BottomItem(
+                label: context.l10n.navGateway,
+                item: Nav.gateway,
+                active: idx == 7,
+                onTap: () => _goBranch(context, 7, Nav.gateway.path),
+              ),
+              _BottomItem(
+                label: context.l10n.navSettings,
+                item: Nav.settings,
+                active: idx == 6,
+                onTap: () => _goBranch(context, 6, Nav.settings.path),
               ),
             ],
           ),
@@ -1056,28 +1088,34 @@ class _BottomItem extends StatelessWidget {
               AnimatedContainer(
                     duration: const Duration(milliseconds: 380),
                     curve: Motion.emphasized,
-                    width: active ? 58 : 40,
-                    height: 32,
+                    width: active ? 46 : 36,
+                    height: 27,
                     decoration: BoxDecoration(
                       color: active ? AppColors.primarySoft : Colors.transparent,
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(14),
                     ),
                     child: Icon(
                       active ? item.activeIcon : item.icon,
-                      size: 23,
+                      size: 20,
                       color: active ? AppColors.primary : AppColors.textMuted,
                     ),
                   )
                   .animate(target: active ? 1 : 0)
                   .scaleXY(begin: 1, end: 1.06, duration: 260.ms, curve: Curves.easeOutBack),
-              const SizedBox(height: 4),
-              Text(
-                label,
-                maxLines: 1,
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: active ? FontWeight.w800 : FontWeight.w600,
-                  color: active ? AppColors.primary : AppColors.textMuted,
+              const SizedBox(height: 3),
+              SizedBox(
+                height: 13,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: active ? FontWeight.w800 : FontWeight.w600,
+                      color: active ? AppColors.primary : AppColors.textMuted,
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -1098,64 +1136,61 @@ class _CenterSend extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
+      selected: active,
       label: context.l10n.navSend,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap ?? () => context.go('/send'),
-        child: Stack(
-          clipBehavior: Clip.none,
-          alignment: Alignment.topCenter,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Positioned(
-              top: -24,
-              child: SizedBox(
-                width: 64,
-                height: 64,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    if (progress != null)
-                      SizedBox(
-                        width: 64,
-                        height: 64,
-                        child: CircularProgressIndicator(
-                          value: progress,
-                          strokeWidth: 3.5,
-                          color: AppColors.success,
-                          backgroundColor: AppColors.successSoft,
-                        ),
+            SizedBox(
+              width: 52,
+              height: 52,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  if (progress != null)
+                    SizedBox(
+                      width: 52,
+                      height: 52,
+                      child: CircularProgressIndicator(
+                        value: progress,
+                        strokeWidth: 3.5,
+                        color: AppColors.success,
+                        backgroundColor: AppColors.successSoft,
                       ),
-                    Container(
-                          width: 56,
-                          height: 56,
-                          decoration: BoxDecoration(
-                            gradient: AppColors.brandGradient,
-                            shape: BoxShape.circle,
-                            border: Border.all(color: Colors.white, width: 3.5),
-                            boxShadow: AppShadows.glow(AppColors.primary, strength: .45),
-                          ),
-                          child: const Icon(Icons.send_rounded, color: Colors.white, size: 28),
-                        )
-                        .animate(target: active ? 1 : 0)
-                        .rotate(begin: 0, end: -.06, duration: 300.ms)
-                        .scaleXY(begin: 1, end: 1.06),
-                  ],
-                ),
+                    ),
+                  Container(
+                        width: 46,
+                        height: 46,
+                        decoration: BoxDecoration(
+                          gradient: AppColors.brandGradient,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.white, width: 3),
+                          boxShadow: AppShadows.glow(AppColors.primary, strength: .45),
+                        ),
+                        child: const Icon(Icons.send_rounded, color: Colors.white, size: 23),
+                      )
+                      .animate(target: active ? 1 : 0)
+                      .rotate(begin: 0, end: -.06, duration: 300.ms)
+                      .scaleXY(begin: 1, end: 1.06),
+                ],
               ),
             ),
-            Positioned(
-              bottom: 8,
-              left: 2,
-              right: 2,
-              child: Text(
-                context.l10n.navSendShort,
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w800,
-                  color: active ? AppColors.primary : AppColors.text,
+            const SizedBox(height: 1),
+            SizedBox(
+              height: 13,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  context.l10n.navSendShort,
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w800,
+                    color: active ? AppColors.primary : AppColors.text,
+                  ),
                 ),
               ),
             ),
