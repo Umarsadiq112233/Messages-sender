@@ -19,12 +19,17 @@ import '../../l10n/l10n.dart';
 
 /// Shared layout for every signed-in screen.
 /// Desktop ≥1024: full sidebar. Tablet: icon-only rail. Mobile: top bar +
-/// bottom navigation (Dashboard, Database, Send SMS, Reports, More).
+/// bottom navigation (Dashboard, Database, Send SMS, Reports) — always
+/// visible; tab screens swap inside this shell's body (IndexedStack).
 class AppShell extends StatelessWidget {
-  const AppShell({super.key, required this.location, required this.child});
+  const AppShell({super.key, required this.location, required this.child, this.navigationShell});
 
   final String location;
   final Widget child;
+
+  /// Branch navigator from the router's StatefulShellRoute: bottom-bar taps
+  /// switch branches so the shell (and its bottom bar) is never covered.
+  final StatefulNavigationShell? navigationShell;
 
   @override
   Widget build(BuildContext context) {
@@ -32,13 +37,13 @@ class AppShell extends StatelessWidget {
     // Reports draws its own blue header (mobile) and blue sidebar (wide).
     final reports = location == Nav.reports.path;
     if (size == ScreenSize.mobile) {
-      final sub = Nav.isSubPage(location);
       return Scaffold(
         backgroundColor: AppColors.bg,
         // Compose draws its own header (title + connection pill).
         appBar: location == Nav.send.path || reports ? null : _MobileTopBar(location: location),
         body: child,
-        bottomNavigationBar: sub || reports ? null : _BottomNav(location: location),
+        // The bottom bar belongs to the shell and stays on every screen.
+        bottomNavigationBar: _BottomNav(location: location, navigationShell: navigationShell),
       );
     }
     return Scaffold(
@@ -954,15 +959,28 @@ class _MobileTopBar extends StatelessWidget implements PreferredSizeWidget {
 }
 
 class _BottomNav extends StatelessWidget {
-  const _BottomNav({required this.location});
+  const _BottomNav({required this.location, this.navigationShell});
   final String location;
+  final StatefulNavigationShell? navigationShell;
 
   int get _index {
     if (location.startsWith('/dashboard')) return 0;
     if (location.startsWith('/numbers')) return 1;
     if (location.startsWith('/send') || location.startsWith('/queue')) return 2;
     if (location.startsWith('/reports')) return 3;
-    return 4;
+    return -1;
+  }
+
+  /// Switch the shell's active branch (router branch order: dashboard 0,
+  /// numbers 1, groups 2, send 3, queue 4, reports 5, settings 6,
+  /// gateway 7). Re-tapping the active tab returns it to its root.
+  void _goBranch(BuildContext context, int branch, String path) {
+    final shell = navigationShell;
+    if (shell == null) {
+      context.go(path);
+    } else {
+      shell.goBranch(branch, initialLocation: branch == shell.currentIndex);
+    }
   }
 
   @override
@@ -981,17 +999,30 @@ class _BottomNav extends StatelessWidget {
           height: 72,
           child: Row(
             children: [
-              _BottomItem(label: context.l10n.navHome, item: Nav.dashboard, active: idx == 0),
-              _BottomItem(label: context.l10n.navDatabase, item: Nav.numbers, active: idx == 1),
-              Expanded(
-                child: _CenterSend(active: idx == 2, progress: running?.progress),
-              ),
-              _BottomItem(label: context.l10n.navReports, item: Nav.reports, active: idx == 3),
               _BottomItem(
-                label: context.l10n.navMore,
-                item: NavItem(context.l10n.navMore, Icons.grid_view_outlined, Icons.grid_view_rounded, ''),
-                active: idx == 4,
-                onTap: () => showAppMenu(context),
+                label: context.l10n.navHome,
+                item: Nav.dashboard,
+                active: idx == 0,
+                onTap: () => _goBranch(context, 0, Nav.dashboard.path),
+              ),
+              _BottomItem(
+                label: context.l10n.navDatabase,
+                item: Nav.numbers,
+                active: idx == 1,
+                onTap: () => _goBranch(context, 1, Nav.numbers.path),
+              ),
+              Expanded(
+                child: _CenterSend(
+                  active: idx == 2,
+                  progress: running?.progress,
+                  onTap: () => _goBranch(context, 3, Nav.send.path),
+                ),
+              ),
+              _BottomItem(
+                label: context.l10n.navReports,
+                item: Nav.reports,
+                active: idx == 3,
+                onTap: () => _goBranch(context, 5, Nav.reports.path),
               ),
             ],
           ),
@@ -999,89 +1030,6 @@ class _BottomNav extends StatelessWidget {
       ),
     ).animate().slideY(begin: 1, end: 0, duration: 560.ms, curve: Motion.emphasized);
   }
-}
-
-/// Navigation sheet: the "More" tab, and with [full] every destination (the
-/// menu button on screens without a bottom bar).
-void showAppMenu(BuildContext context, {bool full = false}) {
-  final router = GoRouter.of(context);
-  showAppModal<void>(
-    context,
-    builder: (ctx) {
-      final entries = [
-        if (full) ...[
-          (Nav.dashboard.activeIcon, context.l10n.navDashboard, '/dashboard', AppColors.primary),
-          (Nav.numbers.activeIcon, context.l10n.navDatabase, '/numbers', AppColors.cyan),
-          (Nav.send.activeIcon, context.l10n.navSend, '/send', AppColors.success),
-        ],
-        (Nav.groups.activeIcon, context.l10n.navGroups, '/groups', AppColors.teal),
-        (Nav.queue.activeIcon, context.l10n.navQueue, '/queue', AppColors.success),
-        (Nav.gateway.activeIcon, context.l10n.navGateway, '/gateway', AppColors.violet),
-        (Nav.settings.activeIcon, context.l10n.navSettings, '/settings', AppColors.textMuted),
-        (Icons.upload_file_rounded, context.l10n.navBulkImport, '/numbers/import', AppColors.orange),
-        (Icons.person_add_alt_1_rounded, context.l10n.navAddNumber, '/numbers/add', AppColors.primary),
-      ];
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(full ? context.l10n.rptMenu : context.l10n.moreTitle, style: AppText.h2),
-            const SizedBox(height: 4),
-            Text(context.l10n.moreSubtitle, style: AppText.caption),
-            const SizedBox(height: 18),
-            GridView.count(
-              crossAxisCount: 3,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: 12,
-              crossAxisSpacing: 12,
-              childAspectRatio: .8,
-              children: [
-                for (var i = 0; i < entries.length; i++)
-                  AppCard(
-                        padding: const EdgeInsets.all(10),
-                        onTap: () {
-                          Navigator.of(ctx).pop();
-                          router.go(entries[i].$3);
-                        },
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            IconTile(icon: entries[i].$1, color: entries[i].$4, size: 46),
-                            const SizedBox(height: 10),
-                            Text(
-                              entries[i].$2,
-                              textAlign: TextAlign.center,
-                              maxLines: 2,
-                              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, height: 1.2),
-                            ),
-                          ],
-                        ),
-                      )
-                      .animate(delay: (60 + 55 * i).ms)
-                      .fadeIn(duration: 260.ms)
-                      .scaleXY(begin: .7, end: 1, duration: 420.ms, curve: Curves.easeOutBack),
-              ],
-            ),
-            const SizedBox(height: 18),
-            AppButton(
-              label: context.l10n.logout,
-              icon: Icons.logout_rounded,
-              variant: AppButtonVariant.dangerOutline,
-              size: AppButtonSize.lg,
-              expand: true,
-              onPressed: () {
-                Navigator.of(ctx).pop();
-                confirmLogout(context);
-              },
-            ).animate(delay: 420.ms).fadeIn().slideY(begin: .4, end: 0),
-          ],
-        ),
-      );
-    },
-  );
 }
 
 class _BottomItem extends StatelessWidget {
@@ -1141,9 +1089,10 @@ class _BottomItem extends StatelessWidget {
 }
 
 class _CenterSend extends StatelessWidget {
-  const _CenterSend({required this.active, this.progress});
+  const _CenterSend({required this.active, this.progress, this.onTap});
   final bool active;
   final double? progress;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -1152,7 +1101,7 @@ class _CenterSend extends StatelessWidget {
       label: context.l10n.navSend,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: () => context.go('/send'),
+        onTap: onTap ?? () => context.go('/send'),
         child: Stack(
           clipBehavior: Clip.none,
           alignment: Alignment.topCenter,
