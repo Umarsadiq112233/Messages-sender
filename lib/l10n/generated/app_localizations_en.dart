@@ -118,6 +118,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navQueue => 'Sending Queue';
 
   @override
+  String get navQueueShort => 'Queue';
+
+  @override
   String get navReports => 'Reports';
 
   @override
