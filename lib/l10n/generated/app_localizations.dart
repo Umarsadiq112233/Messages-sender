@@ -237,6 +237,12 @@ abstract class AppLocalizations {
   /// **'Failed'**
   String get statusFailed;
 
+  /// No description provided for @statusUnconfirmed.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Tasdeeq nahi hui'**
+  String get statusUnconfirmed;
+
   /// No description provided for @statusPending.
   ///
   /// In ur_Latn, this message translates to:
