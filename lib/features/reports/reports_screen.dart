@@ -89,7 +89,9 @@ class _ReportsScreenState extends State<ReportsScreen> {
     for (final c in store.campaigns) {
       if (_campaignId != null && c.id != _campaignId) continue;
       for (final l in c.logs) {
-        if (l.time == null || (l.status != DeliveryStatus.sent && l.status != DeliveryStatus.failed)) continue;
+        if (l.time == null ||
+            (l.status != DeliveryStatus.sent && l.status != DeliveryStatus.failed && l.status != DeliveryStatus.unconfirmed))
+          continue;
         if (dates != null && (l.time!.isBefore(dates.start) || l.time!.isAfter(end!))) continue;
         logs.add(l);
       }
@@ -152,7 +154,11 @@ class _ReportsScreenState extends State<ReportsScreen> {
           esc(l.name),
           esc(Phone.format(l.phone)),
           esc(c?.message ?? ''),
-          esc(l.status == DeliveryStatus.sent ? context.l10n.statusSent : context.l10n.statusFailed),
+          esc(
+            l.status == DeliveryStatus.sent
+                ? context.l10n.statusSent
+                : (l.status == DeliveryStatus.unconfirmed ? context.l10n.statusUnconfirmed : context.l10n.statusFailed),
+          ),
           esc(l.reason == null ? '' : context.l10n.failReason(l.reason!)),
           esc(c == null ? '' : context.l10n.audience(c.audience)),
         ].join(','),
@@ -181,7 +187,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
     final base = _base(store);
     final rows = _apply(base);
     final sent = base.where((l) => l.status == DeliveryStatus.sent).length;
-    final failed = base.length - sent;
+    final failed = base.where((l) => l.status == DeliveryStatus.failed).length;
     final campaign = _campaignId == null ? null : store.campaignById(_campaignId!);
 
     final exportBtn = AppButton(
