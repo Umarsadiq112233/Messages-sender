@@ -72,6 +72,8 @@
   "@navSendShort": {},
   "navQueue": "Sending Queue",
   "@navQueue": {},
+  "navQueueShort": "Queue",
+  "@navQueueShort": {},
   "navReports": "Reports",
   "@navReports": {},
   "navGateway": "Gateway",
