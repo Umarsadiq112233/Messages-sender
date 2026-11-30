@@ -171,6 +171,7 @@ extension AppLocalizationsX on AppLocalizations {
   String deliveryStatus(DeliveryStatus s) => switch (s) {
     DeliveryStatus.sent => statusSent,
     DeliveryStatus.failed => statusFailed,
+    DeliveryStatus.unconfirmed => statusUnconfirmed,
     DeliveryStatus.pending => statusPending,
     DeliveryStatus.sending => statusSending,
   };
