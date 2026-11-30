@@ -23,6 +23,7 @@
   "toastInfo": "معلومات",
   "statusSent": "بھیجا گیا",
   "statusFailed": "ناکام",
+  "statusUnconfirmed": "تصدیق نہیں ہوئی",
   "statusPending": "زیرِ التوا",
   "statusSending": "جا رہا ہے",
   "on": "آن",
