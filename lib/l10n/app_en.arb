@@ -23,6 +23,7 @@
   "toastInfo": "Info",
   "statusSent": "Sent",
   "statusFailed": "Failed",
+  "statusUnconfirmed": "Not confirmed",
   "statusPending": "Pending",
   "statusSending": "Sending",
   "on": "ON",
