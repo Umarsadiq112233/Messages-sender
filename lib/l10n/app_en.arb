@@ -36,6 +36,7 @@
   "navSend": "Send SMS",
   "navSendShort": "Send SMS",
   "navQueue": "Sending Queue",
+  "navQueueShort": "Queue",
   "navReports": "Reports",
   "navGateway": "Gateway",
   "navSettings": "Settings",
