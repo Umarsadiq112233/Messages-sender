@@ -19,7 +19,6 @@ import '../features/splash/splash_screen.dart';
 import 'shell/app_shell.dart';
 
 final _rootKey = GlobalKey<NavigatorState>(debugLabel: 'root');
-final _shellKey = GlobalKey<NavigatorState>(debugLabel: 'shell');
 
 /// Splash has played once this session → logout goes straight to login.
 bool splashShown = false;
@@ -41,36 +40,68 @@ GoRouter buildRouter(AppStore store) {
       GoRoute(path: '/', redirect: (_, _) => '/dashboard'),
       GoRoute(path: '/splash', pageBuilder: (context, s) => _fade(s, const SplashScreen())),
       GoRoute(path: '/login', pageBuilder: (context, s) => _fade(s, const LoginScreen())),
-      ShellRoute(
-        navigatorKey: _shellKey,
-        builder: (context, s, child) => AppShell(location: s.uri.path, child: child),
-        routes: [
-          GoRoute(path: '/dashboard', pageBuilder: (context, s) => _page(s, const DashboardScreen())),
-          GoRoute(
-            path: '/numbers',
-            pageBuilder: (context, s) =>
-                _page(s, NumbersScreen(groupId: s.uri.queryParameters['group'], query: s.uri.queryParameters['q'])),
+      // Tab screens live inside the shell's IndexedStack: switching tabs
+      // swaps the branch shown in the shell body — nothing is pushed over
+      // the shell, so its bottom navigation bar never leaves the screen.
+      StatefulShellRoute.indexedStack(
+        builder: (context, s, navigationShell) =>
+            AppShell(location: s.uri.path, navigationShell: navigationShell, child: navigationShell),
+        branches: [
+          StatefulShellBranch(
             routes: [
-              GoRoute(path: 'add', pageBuilder: (context, s) => _page(s, const AddNumberScreen(), rise: true)),
-              GoRoute(path: 'import', pageBuilder: (context, s) => _page(s, const BulkImportScreen(), rise: true)),
+              GoRoute(path: '/dashboard', pageBuilder: (context, s) => _page(s, const DashboardScreen())),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
               GoRoute(
-                path: ':id',
-                pageBuilder: (context, s) => _page(s, EditNumberScreen(id: s.pathParameters['id']!), rise: true),
+                path: '/numbers',
+                pageBuilder: (context, s) => _page(
+                  s,
+                  NumbersScreen(groupId: s.uri.queryParameters['group'], query: s.uri.queryParameters['q']),
+                ),
+                routes: [
+                  GoRoute(path: 'add', pageBuilder: (context, s) => _page(s, const AddNumberScreen(), rise: true)),
+                  GoRoute(
+                    path: 'import',
+                    pageBuilder: (context, s) => _page(s, const BulkImportScreen(), rise: true),
+                  ),
+                  GoRoute(
+                    path: ':id',
+                    pageBuilder: (context, s) => _page(s, EditNumberScreen(id: s.pathParameters['id']!), rise: true),
+                  ),
+                ],
               ),
             ],
           ),
-          GoRoute(path: '/groups', pageBuilder: (context, s) => _page(s, const GroupsScreen())),
-          GoRoute(
-            path: '/send',
-            pageBuilder: (context, s) => _page(s, ComposeScreen(initialMode: s.uri.queryParameters['to'])),
+          StatefulShellBranch(
+            routes: [GoRoute(path: '/groups', pageBuilder: (context, s) => _page(s, const GroupsScreen()))],
           ),
-          GoRoute(path: '/queue', pageBuilder: (context, s) => _page(s, const QueueScreen())),
-          GoRoute(
-            path: '/reports',
-            pageBuilder: (context, s) => _page(s, ReportsScreen(campaignId: s.uri.queryParameters['campaign'])),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/send',
+                pageBuilder: (context, s) => _page(s, ComposeScreen(initialMode: s.uri.queryParameters['to'])),
+              ),
+            ],
           ),
-          GoRoute(path: '/settings', pageBuilder: (context, s) => _page(s, const SettingsScreen())),
-          GoRoute(path: '/gateway', pageBuilder: (context, s) => _page(s, const GatewayScreen())),
+          StatefulShellBranch(
+            routes: [GoRoute(path: '/queue', pageBuilder: (context, s) => _page(s, const QueueScreen()))],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/reports',
+                pageBuilder: (context, s) => _page(s, ReportsScreen(campaignId: s.uri.queryParameters['campaign'])),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [GoRoute(path: '/settings', pageBuilder: (context, s) => _page(s, const SettingsScreen()))],
+          ),
+          StatefulShellBranch(
+            routes: [GoRoute(path: '/gateway', pageBuilder: (context, s) => _page(s, const GatewayScreen()))],
+          ),
         ],
       ),
     ],
