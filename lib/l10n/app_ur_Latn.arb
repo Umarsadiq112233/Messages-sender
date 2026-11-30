@@ -46,6 +46,8 @@
   "@statusSent": {},
   "statusFailed": "Failed",
   "@statusFailed": {},
+  "statusUnconfirmed": "Tasdeeq nahi hui",
+  "@statusUnconfirmed": {},
   "statusPending": "Pending",
   "@statusPending": {},
   "statusSending": "Ja raha hai",
