@@ -57,7 +57,7 @@ create table if not exists public.delivery_logs (
   name        text not null,
   phone       text not null,
   status      text not null default 'pending'
-              check (status in ('pending', 'sending', 'sent', 'failed')),
+              check (status in ('pending', 'sending', 'sent', 'failed', 'unconfirmed')),
   reason      text check (reason in ('networkBusy', 'numberOff', 'timeout', 'lowBalance', 'notExist', 'stopped', 'noPermission', 'noSim', 'limitReached')),
   sent_at     timestamptz,
   position    int not null default 0
