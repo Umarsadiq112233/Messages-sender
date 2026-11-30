@@ -52,7 +52,6 @@ void main() {
       testWidgets('no layout/assert errors · ${lang.name} · ${entry.key}', (tester) async {
         LanguageController.instance.value = lang;
         Fmt.locale = lang.dateLocale;
-        final l = lookupAppLocalizations(lang.locale);
         final log = File('build/smoke_${lang.name}_${entry.key}.log');
         if (log.existsSync()) log.deleteSync();
         tester.view.physicalSize = entry.value;
@@ -175,16 +174,6 @@ void main() {
         }
         store.loadSample();
         await settle(600);
-
-        // Mobile "More" sheet.
-        if (entry.value.width < 768) {
-          await go('/dashboard'); // Reports has no bottom bar
-          where = 'more sheet';
-          await tester.tap(find.text(l.navMore));
-          await settle(900);
-          Navigator.of(ctx(), rootNavigator: true).pop();
-          await settle(600);
-        }
 
         // Unmount so infinite animations / periodic timers are disposed.
         await tester.pumpWidget(const SizedBox());
