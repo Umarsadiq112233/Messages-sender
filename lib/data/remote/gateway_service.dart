@@ -327,8 +327,14 @@ class GatewayService {
           if (!await _repo.claimLog(log.id)) continue;
           final res = await _channel.sendResult(log.phone, c.message, simSlot: simSlot);
           if (res.ok) sentToday += segments;
+          // A radio timeout is NOT proof of failure: the carrier may
+          // already have delivered the SMS (the recipient sometimes
+          // confirms receipt while the panel used to say "Failed").
+          // Mark it unconfirmed instead — finished, never retried.
           log
-            ..status = res.ok ? DeliveryStatus.sent : DeliveryStatus.failed
+            ..status = res.ok
+                ? DeliveryStatus.sent
+                : (res.code == 'timeout' ? DeliveryStatus.unconfirmed : DeliveryStatus.failed)
             ..reason = res.failReason
             ..time = DateTime.now();
           try {
