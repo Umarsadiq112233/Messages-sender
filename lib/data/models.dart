@@ -46,7 +46,7 @@ class Contact {
   final DateTime createdAt;
 }
 
-enum DeliveryStatus { pending, sending, sent, failed }
+enum DeliveryStatus { pending, sending, sent, failed, unconfirmed }
 
 class DeliveryLog {
   DeliveryLog({
@@ -107,8 +107,9 @@ class Campaign {
   int get total => logs.length;
   int get sent => _count(DeliveryStatus.sent);
   int get failed => _count(DeliveryStatus.failed);
-  int get pending => total - sent - failed;
-  int get done => sent + failed;
+  int get unconfirmed => _count(DeliveryStatus.unconfirmed);
+  int get pending => total - sent - failed - unconfirmed;
+  int get done => sent + failed + unconfirmed;
   double get progress => total == 0 ? 0 : done / total;
   bool get isActive => state == CampaignState.running || state == CampaignState.paused;
 
