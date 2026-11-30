@@ -43,6 +43,12 @@ class StatusBadge extends StatelessWidget {
         icon: Icons.close_rounded,
         large: large,
       ),
+      DeliveryStatus.unconfirmed => Pill(
+        label: context.l10n.statusUnconfirmed,
+        color: AppColors.warning,
+        icon: Icons.help_outline_rounded,
+        large: large,
+      ),
       DeliveryStatus.pending => Pill(
         label: context.l10n.statusPending,
         color: AppColors.pending,
