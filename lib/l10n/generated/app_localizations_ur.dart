@@ -79,6 +79,9 @@ class AppLocalizationsUr extends AppLocalizations {
   String get statusFailed => 'ناکام';
 
   @override
+  String get statusUnconfirmed => 'تصدیق نہیں ہوئی';
+
+  @override
   String get statusPending => 'زیرِ التوا';
 
   @override
@@ -2275,6 +2278,9 @@ class AppLocalizationsUrLatn extends AppLocalizationsUr {
 
   @override
   String get statusFailed => 'Failed';
+
+  @override
+  String get statusUnconfirmed => 'Tasdeeq nahi hui';
 
   @override
   String get statusPending => 'Pending';
