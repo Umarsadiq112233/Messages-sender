@@ -53,7 +53,7 @@ abstract final class Nav {
     return match(path)?.label ?? '';
   }
 
-  /// Sub pages show a back arrow in the top bar (the bottom nav stays).
+  /// Sub pages hide the bottom nav on mobile and show a back arrow.
   static bool isSubPage(String path) => path.startsWith('/numbers/');
 }
 
