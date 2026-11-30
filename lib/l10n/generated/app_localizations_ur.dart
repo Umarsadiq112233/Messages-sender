@@ -118,6 +118,9 @@ class AppLocalizationsUr extends AppLocalizations {
   String get navQueue => 'بھیجنے کی قطار';
 
   @override
+  String get navQueueShort => 'قطار';
+
+  @override
   String get navReports => 'رپورٹس';
 
   @override
@@ -2403,6 +2406,9 @@ class AppLocalizationsUrLatn extends AppLocalizationsUr {
 
   @override
   String get navQueue => 'Sending Queue';
+
+  @override
+  String get navQueueShort => 'Queue';
 
   @override
   String get navReports => 'Reports';
