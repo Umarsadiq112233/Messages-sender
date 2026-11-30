@@ -315,6 +315,12 @@ abstract class AppLocalizations {
   /// **'Sending Queue'**
   String get navQueue;
 
+  /// No description provided for @navQueueShort.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Queue'**
+  String get navQueueShort;
+
   /// No description provided for @navReports.
   ///
   /// In ur_Latn, this message translates to:
