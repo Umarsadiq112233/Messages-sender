@@ -275,13 +275,73 @@ class _ComposeScreenState extends State<ComposeScreen> {
     ),
   );
 
+  /// Gateway-first guard: in live mode with Test Mode OFF, only the
+  /// connected gateway phone can actually send. When it is not
+  /// connected, say so up front and offer to open the Gateway screen
+  /// instead of queueing messages into a void.
+  Future<void> _showGatewayOfflineDialog() async {
+    final l = context.l10n;
+    final goGateway = await showDialog<bool>(
+      context: context,
+      barrierColor: const Color(0x990F172A),
+      builder: (ctx) => Dialog(
+        backgroundColor: Colors.white,
+        insetPadding: const EdgeInsets.all(16),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 400),
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(l.gatewayOffline, style: AppText.h3),
+                const SizedBox(height: 10),
+                Text(l.blockGateway, style: AppText.body.copyWith(color: AppColors.textMuted)),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: AppButton(
+                        label: l.cancel,
+                        variant: AppButtonVariant.outline,
+                        onPressed: () => Navigator.of(ctx).pop(false),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: AppButton(label: l.openGateway, onPressed: () => Navigator.of(ctx).pop(true)),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    if (goGateway == true && mounted) context.go('/gateway');
+  }
+
   Future<void> _send() async {
     final store = context.readStore;
+    // Gateway-first: never queue a real campaign while the sending
+    // phone is disconnected — guide the user to connect it first.
+    if (store.isLive && !store.settings.testMode && !store.gatewayOnline) {
+      await _showGatewayOfflineDialog();
+      return;
+    }
     final recipients = _recipients(store);
     final sms = SmsCount.of(_msg.text);
     final total = recipients.length * sms.segments;
     final ok = await _confirmSend(store, recipients.length, total);
     if (!ok || !mounted) return;
+    // The gateway may have dropped while the confirm dialog was open.
+    if (store.isLive && !store.settings.testMode && !store.gatewayOnline) {
+      AppToast.warning(context.l10n.blockGateway, title: context.l10n.gatewayOffline);
+      return;
+    }
     setState(() => _sending = true);
     await Future<void>.delayed(const Duration(milliseconds: 600));
     if (!mounted) return;
