@@ -2204,6 +2204,92 @@ class AppLocalizationsUr extends AppLocalizations {
   String onlyLeftTodayNote(String count) {
     return 'آج صرف $count ایس ایم ایس باقی ہیں — باقی نہیں جائیں گے۔';
   }
+
+  @override
+  String get rptThisWeek => 'اس ہفتے';
+
+  @override
+  String get rptThisMonth => 'اس مہینے';
+
+  @override
+  String get rptAllTime => 'تمام وقت';
+
+  @override
+  String get rptCustomRange => 'اپنی مدت…';
+
+  @override
+  String rptRecords(String range, int count) {
+    return '$range • $count ریکارڈ';
+  }
+
+  @override
+  String get rptCampaigns => 'مہمات';
+
+  @override
+  String get rptSeeAll => 'سب دیکھیں';
+
+  @override
+  String get rptFailedDeliveries => 'ناکام پیغامات';
+
+  @override
+  String get rptCampaignDetail => 'مہم کی تفصیل';
+
+  @override
+  String rptAudience(String count) {
+    return 'سامعین: $count رابطے';
+  }
+
+  @override
+  String get rptRetryFailed => 'ناکام دوبارہ بھیجیں';
+
+  @override
+  String get rptDateRange => 'تاریخ کی حد';
+
+  @override
+  String get rptLoadMore => 'مزید دیکھیں';
+
+  @override
+  String get rptNoResults => 'کوئی نتیجہ نہیں ملا';
+
+  @override
+  String get rptNoResultsMsg => 'فلٹر ہٹا کر یا کوئی اور\nتاریخ چن کر دیکھیں۔';
+
+  @override
+  String get rptClearFilters => 'فلٹر ہٹائیں';
+
+  @override
+  String get rptExportCsv => 'CSV ایکسپورٹ';
+
+  @override
+  String get rptColDateTime => 'تاریخ اور وقت';
+
+  @override
+  String get rptColNumber => 'نمبر';
+
+  @override
+  String get rptColMessage => 'پیغام';
+
+  @override
+  String get rptColStatus => 'حالت';
+
+  @override
+  String get rptColReason => 'ناکامی کی وجہ';
+
+  @override
+  String rptShowing(int from, int to, int total) {
+    return '$total میں سے $from تا $to ریکارڈ';
+  }
+
+  @override
+  String rptCampaignFilter(String name) {
+    return 'مہم: $name';
+  }
+
+  @override
+  String get rptAllCampaigns => 'تمام مہمات';
+
+  @override
+  String get rptMenu => 'مینو';
 }
 
 /// The translations for Urdu, using the Latin script (`ur_Latn`).
@@ -4408,4 +4494,91 @@ class AppLocalizationsUrLatn extends AppLocalizationsUr {
   String onlyLeftTodayNote(String count) {
     return 'Aaj sirf $count SMS baqi hain — baqi nahi jayenge.';
   }
+
+  @override
+  String get rptThisWeek => 'Is hafte';
+
+  @override
+  String get rptThisMonth => 'Is mahine';
+
+  @override
+  String get rptAllTime => 'Shuru se';
+
+  @override
+  String get rptCustomRange => 'Apni range…';
+
+  @override
+  String rptRecords(String range, int count) {
+    return '$range • $count records';
+  }
+
+  @override
+  String get rptCampaigns => 'Campaigns';
+
+  @override
+  String get rptSeeAll => 'Sab dekhein';
+
+  @override
+  String get rptFailedDeliveries => 'Failed Deliveries';
+
+  @override
+  String get rptCampaignDetail => 'Campaign Detail';
+
+  @override
+  String rptAudience(String count) {
+    return 'Audience: $count contacts';
+  }
+
+  @override
+  String get rptRetryFailed => 'Failed dobara bhejein';
+
+  @override
+  String get rptDateRange => 'Date Range';
+
+  @override
+  String get rptLoadMore => 'Mazeed dekhein';
+
+  @override
+  String get rptNoResults => 'Koi nateeja nahi mila';
+
+  @override
+  String get rptNoResultsMsg =>
+      'Filters hata kar ya koi aur\ntareekh chun kar dekhein.';
+
+  @override
+  String get rptClearFilters => 'Filters hatayein';
+
+  @override
+  String get rptExportCsv => 'Export CSV';
+
+  @override
+  String get rptColDateTime => 'Date & Time';
+
+  @override
+  String get rptColNumber => 'Number';
+
+  @override
+  String get rptColMessage => 'Message';
+
+  @override
+  String get rptColStatus => 'Status';
+
+  @override
+  String get rptColReason => 'Fail Reason';
+
+  @override
+  String rptShowing(int from, int to, int total) {
+    return '$total records mein se $from se $to';
+  }
+
+  @override
+  String rptCampaignFilter(String name) {
+    return 'Campaign: $name';
+  }
+
+  @override
+  String get rptAllCampaigns => 'All Campaigns';
+
+  @override
+  String get rptMenu => 'Menu';
 }

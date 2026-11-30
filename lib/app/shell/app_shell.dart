@@ -29,25 +29,30 @@ class AppShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final size = context.screenSize;
+    // Reports draws its own blue header (mobile) and blue sidebar (wide).
+    final reports = location == Nav.reports.path;
     if (size == ScreenSize.mobile) {
       final sub = Nav.isSubPage(location);
       return Scaffold(
         backgroundColor: AppColors.bg,
         // Compose draws its own header (title + connection pill).
-        appBar: location == Nav.send.path ? null : _MobileTopBar(location: location),
+        appBar: location == Nav.send.path || reports ? null : _MobileTopBar(location: location),
         body: child,
-        bottomNavigationBar: sub ? null : _BottomNav(location: location),
+        bottomNavigationBar: sub || reports ? null : _BottomNav(location: location),
       );
     }
     return Scaffold(
       backgroundColor: AppColors.bg,
       body: Row(
         children: [
-          _Sidebar(location: location, collapsed: size == ScreenSize.tablet),
+          if (reports)
+            _BlueSidebar(collapsed: size == ScreenSize.tablet)
+          else
+            _Sidebar(location: location, collapsed: size == ScreenSize.tablet),
           Expanded(
             child: Column(
               children: [
-                _DesktopTopBar(location: location),
+                if (!reports) _DesktopTopBar(location: location),
                 Expanded(child: child),
               ],
             ),
@@ -439,6 +444,96 @@ class _UserRow extends StatelessWidget {
                 ),
               ],
             ),
+    );
+  }
+}
+
+// ═══════════════════════════ Reports sidebar ═══════════════════════════
+
+class _BlueSidebar extends StatelessWidget {
+  const _BlueSidebar({required this.collapsed});
+  final bool collapsed;
+
+  static const _items = [
+    Nav.dashboard,
+    Nav.reports,
+    Nav.numbers,
+    Nav.groups,
+    Nav.send,
+    Nav.queue,
+    Nav.gateway,
+    Nav.settings,
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: collapsed ? 80 : 208,
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFF0B4CC2), Color(0xFF08358F)],
+        ),
+      ),
+      child: SafeArea(
+        child: Material(
+          type: MaterialType.transparency,
+          child: ListView(
+            padding: EdgeInsets.zero,
+            children: [
+              const SizedBox(height: 24),
+              const Icon(Icons.send_rounded, color: Colors.white, size: 44),
+              if (!collapsed) ...[
+                const SizedBox(height: 10),
+                const Text(
+                  AppInfo.name,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: -.4),
+                ),
+              ],
+              const SizedBox(height: 28),
+              for (final item in _items) _tile(context, item, item == Nav.reports),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _tile(BuildContext context, NavItem item, bool active) {
+    final label = navLabel(context.l10n, item);
+    final tile = InkWell(
+      onTap: () => context.go(item.path),
+      hoverColor: Colors.white.withValues(alpha: .08),
+      child: Ink(
+        height: 50,
+        color: active ? const Color(0xFF1668E8) : Colors.transparent,
+        padding: EdgeInsets.symmetric(horizontal: collapsed ? 0 : 18),
+        child: Row(
+          mainAxisAlignment: collapsed ? MainAxisAlignment.center : MainAxisAlignment.start,
+          children: [
+            Icon(item.icon, color: Colors.white, size: 22),
+            if (!collapsed) ...[
+              const SizedBox(width: 14),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w600),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+    return Semantics(
+      button: true,
+      selected: active,
+      label: label,
+      child: collapsed ? Tooltip(message: label, preferBelow: false, child: tile) : tile,
     );
   }
 }
@@ -896,7 +991,7 @@ class _BottomNav extends StatelessWidget {
                 label: context.l10n.navMore,
                 item: NavItem(context.l10n.navMore, Icons.grid_view_outlined, Icons.grid_view_rounded, ''),
                 active: idx == 4,
-                onTap: () => _openMore(context),
+                onTap: () => showAppMenu(context),
               ),
             ],
           ),
@@ -904,82 +999,89 @@ class _BottomNav extends StatelessWidget {
       ),
     ).animate().slideY(begin: 1, end: 0, duration: 560.ms, curve: Motion.emphasized);
   }
+}
 
-  void _openMore(BuildContext context) {
-    final router = GoRouter.of(context);
-    showAppModal<void>(
-      context,
-      builder: (ctx) {
-        final entries = [
-          (Nav.groups.activeIcon, context.l10n.navGroups, '/groups', AppColors.teal),
-          (Nav.queue.activeIcon, context.l10n.navQueue, '/queue', AppColors.success),
-          (Nav.gateway.activeIcon, context.l10n.navGateway, '/gateway', AppColors.violet),
-          (Nav.settings.activeIcon, context.l10n.navSettings, '/settings', AppColors.textMuted),
-          (Icons.upload_file_rounded, context.l10n.navBulkImport, '/numbers/import', AppColors.orange),
-          (Icons.person_add_alt_1_rounded, context.l10n.navAddNumber, '/numbers/add', AppColors.primary),
-        ];
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(context.l10n.moreTitle, style: AppText.h2),
-              const SizedBox(height: 4),
-              Text(context.l10n.moreSubtitle, style: AppText.caption),
-              const SizedBox(height: 18),
-              GridView.count(
-                crossAxisCount: 3,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: 12,
-                crossAxisSpacing: 12,
-                childAspectRatio: .8,
-                children: [
-                  for (var i = 0; i < entries.length; i++)
-                    AppCard(
-                          padding: const EdgeInsets.all(10),
-                          onTap: () {
-                            Navigator.of(ctx).pop();
-                            router.go(entries[i].$3);
-                          },
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              IconTile(icon: entries[i].$1, color: entries[i].$4, size: 46),
-                              const SizedBox(height: 10),
-                              Text(
-                                entries[i].$2,
-                                textAlign: TextAlign.center,
-                                maxLines: 2,
-                                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, height: 1.2),
-                              ),
-                            ],
-                          ),
-                        )
-                        .animate(delay: (60 + 55 * i).ms)
-                        .fadeIn(duration: 260.ms)
-                        .scaleXY(begin: .7, end: 1, duration: 420.ms, curve: Curves.easeOutBack),
-                ],
-              ),
-              const SizedBox(height: 18),
-              AppButton(
-                label: context.l10n.logout,
-                icon: Icons.logout_rounded,
-                variant: AppButtonVariant.dangerOutline,
-                size: AppButtonSize.lg,
-                expand: true,
-                onPressed: () {
-                  Navigator.of(ctx).pop();
-                  confirmLogout(context);
-                },
-              ).animate(delay: 420.ms).fadeIn().slideY(begin: .4, end: 0),
-            ],
-          ),
-        );
-      },
-    );
-  }
+/// Navigation sheet: the "More" tab, and with [full] every destination (the
+/// menu button on screens without a bottom bar).
+void showAppMenu(BuildContext context, {bool full = false}) {
+  final router = GoRouter.of(context);
+  showAppModal<void>(
+    context,
+    builder: (ctx) {
+      final entries = [
+        if (full) ...[
+          (Nav.dashboard.activeIcon, context.l10n.navDashboard, '/dashboard', AppColors.primary),
+          (Nav.numbers.activeIcon, context.l10n.navDatabase, '/numbers', AppColors.cyan),
+          (Nav.send.activeIcon, context.l10n.navSend, '/send', AppColors.success),
+        ],
+        (Nav.groups.activeIcon, context.l10n.navGroups, '/groups', AppColors.teal),
+        (Nav.queue.activeIcon, context.l10n.navQueue, '/queue', AppColors.success),
+        (Nav.gateway.activeIcon, context.l10n.navGateway, '/gateway', AppColors.violet),
+        (Nav.settings.activeIcon, context.l10n.navSettings, '/settings', AppColors.textMuted),
+        (Icons.upload_file_rounded, context.l10n.navBulkImport, '/numbers/import', AppColors.orange),
+        (Icons.person_add_alt_1_rounded, context.l10n.navAddNumber, '/numbers/add', AppColors.primary),
+      ];
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(full ? context.l10n.rptMenu : context.l10n.moreTitle, style: AppText.h2),
+            const SizedBox(height: 4),
+            Text(context.l10n.moreSubtitle, style: AppText.caption),
+            const SizedBox(height: 18),
+            GridView.count(
+              crossAxisCount: 3,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              mainAxisSpacing: 12,
+              crossAxisSpacing: 12,
+              childAspectRatio: .8,
+              children: [
+                for (var i = 0; i < entries.length; i++)
+                  AppCard(
+                        padding: const EdgeInsets.all(10),
+                        onTap: () {
+                          Navigator.of(ctx).pop();
+                          router.go(entries[i].$3);
+                        },
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            IconTile(icon: entries[i].$1, color: entries[i].$4, size: 46),
+                            const SizedBox(height: 10),
+                            Text(
+                              entries[i].$2,
+                              textAlign: TextAlign.center,
+                              maxLines: 2,
+                              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, height: 1.2),
+                            ),
+                          ],
+                        ),
+                      )
+                      .animate(delay: (60 + 55 * i).ms)
+                      .fadeIn(duration: 260.ms)
+                      .scaleXY(begin: .7, end: 1, duration: 420.ms, curve: Curves.easeOutBack),
+              ],
+            ),
+            const SizedBox(height: 18),
+            AppButton(
+              label: context.l10n.logout,
+              icon: Icons.logout_rounded,
+              variant: AppButtonVariant.dangerOutline,
+              size: AppButtonSize.lg,
+              expand: true,
+              onPressed: () {
+                Navigator.of(ctx).pop();
+                confirmLogout(context);
+              },
+            ).animate(delay: 420.ms).fadeIn().slideY(begin: .4, end: 0),
+          ],
+        ),
+      );
+    },
+  );
 }
 
 class _BottomItem extends StatelessWidget {

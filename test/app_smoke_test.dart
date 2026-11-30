@@ -178,6 +178,7 @@ void main() {
 
         // Mobile "More" sheet.
         if (entry.value.width < 768) {
+          await go('/dashboard'); // Reports has no bottom bar
           where = 'more sheet';
           await tester.tap(find.text(l.navMore));
           await settle(900);

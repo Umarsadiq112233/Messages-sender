@@ -2247,4 +2247,91 @@ class AppLocalizationsEn extends AppLocalizations {
   String onlyLeftTodayNote(String count) {
     return 'Only $count SMS left today — the rest will not be sent.';
   }
+
+  @override
+  String get rptThisWeek => 'This Week';
+
+  @override
+  String get rptThisMonth => 'This Month';
+
+  @override
+  String get rptAllTime => 'All Time';
+
+  @override
+  String get rptCustomRange => 'Custom Range...';
+
+  @override
+  String rptRecords(String range, int count) {
+    return '$range • $count records';
+  }
+
+  @override
+  String get rptCampaigns => 'Campaigns';
+
+  @override
+  String get rptSeeAll => 'See all';
+
+  @override
+  String get rptFailedDeliveries => 'Failed Deliveries';
+
+  @override
+  String get rptCampaignDetail => 'Campaign Detail';
+
+  @override
+  String rptAudience(String count) {
+    return 'Audience: $count contacts';
+  }
+
+  @override
+  String get rptRetryFailed => 'Retry Failed';
+
+  @override
+  String get rptDateRange => 'Date Range';
+
+  @override
+  String get rptLoadMore => 'Load More';
+
+  @override
+  String get rptNoResults => 'No results found';
+
+  @override
+  String get rptNoResultsMsg =>
+      'Try clearing filters or\nselect a different date range.';
+
+  @override
+  String get rptClearFilters => 'Clear Filters';
+
+  @override
+  String get rptExportCsv => 'Export CSV';
+
+  @override
+  String get rptColDateTime => 'Date & Time';
+
+  @override
+  String get rptColNumber => 'Number';
+
+  @override
+  String get rptColMessage => 'Message';
+
+  @override
+  String get rptColStatus => 'Status';
+
+  @override
+  String get rptColReason => 'Fail Reason';
+
+  @override
+  String rptShowing(int from, int to, int total) {
+    return 'Showing $from to $to of $total records';
+  }
+
+  @override
+  String rptCampaignFilter(String name) {
+    return 'Campaign: $name';
+  }
+
+  @override
+  String get rptAllCampaigns => 'All Campaigns';
+
+  @override
+  String get rptMenu => 'Menu';
 }

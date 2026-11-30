@@ -2045,5 +2045,35 @@
         "type": "String"
       }
     }
-  }
+  },
+  "rptThisWeek": "Is hafte",
+  "rptThisMonth": "Is mahine",
+  "rptAllTime": "Shuru se",
+  "rptCustomRange": "Apni range…",
+  "rptRecords": "{range} • {count} records",
+  "@rptRecords": {"placeholders": {"range": {"type": "String"}, "count": {"type": "int"}}},
+  "rptCampaigns": "Campaigns",
+  "rptSeeAll": "Sab dekhein",
+  "rptFailedDeliveries": "Failed Deliveries",
+  "rptCampaignDetail": "Campaign Detail",
+  "rptAudience": "Audience: {count} contacts",
+  "@rptAudience": {"placeholders": {"count": {"type": "String"}}},
+  "rptRetryFailed": "Failed dobara bhejein",
+  "rptDateRange": "Date Range",
+  "rptLoadMore": "Mazeed dekhein",
+  "rptNoResults": "Koi nateeja nahi mila",
+  "rptNoResultsMsg": "Filters hata kar ya koi aur\ntareekh chun kar dekhein.",
+  "rptClearFilters": "Filters hatayein",
+  "rptExportCsv": "Export CSV",
+  "rptColDateTime": "Date & Time",
+  "rptColNumber": "Number",
+  "rptColMessage": "Message",
+  "rptColStatus": "Status",
+  "rptColReason": "Fail Reason",
+  "rptShowing": "{total} records mein se {from} se {to}",
+  "@rptShowing": {"placeholders": {"from": {"type": "int"}, "to": {"type": "int"}, "total": {"type": "int"}}},
+  "rptCampaignFilter": "Campaign: {name}",
+  "@rptCampaignFilter": {"placeholders": {"name": {"type": "String"}}},
+  "rptAllCampaigns": "All Campaigns",
+  "rptMenu": "Menu"
 }

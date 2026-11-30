@@ -16,6 +16,8 @@ abstract final class Fmt {
   static String dateShort(DateTime d) => _f('d MMM').format(d);
   static String time(DateTime d) => _f('h:mm a').format(d);
   static String dateTime(DateTime d) => _f('d MMM, h:mm a').format(d);
+  /// "Nov 28, 09:45 AM" — the Reports table.
+  static String tableDateTime(DateTime d) => _f('MMM d, hh:mm a').format(d);
   static String weekday(DateTime d) => _f('EEE').format(d);
 }
 

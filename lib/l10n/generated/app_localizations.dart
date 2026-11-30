@@ -3950,6 +3950,162 @@ abstract class AppLocalizations {
   /// In ur_Latn, this message translates to:
   /// **'Aaj sirf {count} SMS baqi hain — baqi nahi jayenge.'**
   String onlyLeftTodayNote(String count);
+
+  /// No description provided for @rptThisWeek.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Is hafte'**
+  String get rptThisWeek;
+
+  /// No description provided for @rptThisMonth.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Is mahine'**
+  String get rptThisMonth;
+
+  /// No description provided for @rptAllTime.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Shuru se'**
+  String get rptAllTime;
+
+  /// No description provided for @rptCustomRange.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Apni range…'**
+  String get rptCustomRange;
+
+  /// No description provided for @rptRecords.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'{range} • {count} records'**
+  String rptRecords(String range, int count);
+
+  /// No description provided for @rptCampaigns.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Campaigns'**
+  String get rptCampaigns;
+
+  /// No description provided for @rptSeeAll.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Sab dekhein'**
+  String get rptSeeAll;
+
+  /// No description provided for @rptFailedDeliveries.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Failed Deliveries'**
+  String get rptFailedDeliveries;
+
+  /// No description provided for @rptCampaignDetail.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Campaign Detail'**
+  String get rptCampaignDetail;
+
+  /// No description provided for @rptAudience.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Audience: {count} contacts'**
+  String rptAudience(String count);
+
+  /// No description provided for @rptRetryFailed.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Failed dobara bhejein'**
+  String get rptRetryFailed;
+
+  /// No description provided for @rptDateRange.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Date Range'**
+  String get rptDateRange;
+
+  /// No description provided for @rptLoadMore.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Mazeed dekhein'**
+  String get rptLoadMore;
+
+  /// No description provided for @rptNoResults.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Koi nateeja nahi mila'**
+  String get rptNoResults;
+
+  /// No description provided for @rptNoResultsMsg.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Filters hata kar ya koi aur\ntareekh chun kar dekhein.'**
+  String get rptNoResultsMsg;
+
+  /// No description provided for @rptClearFilters.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Filters hatayein'**
+  String get rptClearFilters;
+
+  /// No description provided for @rptExportCsv.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Export CSV'**
+  String get rptExportCsv;
+
+  /// No description provided for @rptColDateTime.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Date & Time'**
+  String get rptColDateTime;
+
+  /// No description provided for @rptColNumber.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Number'**
+  String get rptColNumber;
+
+  /// No description provided for @rptColMessage.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Message'**
+  String get rptColMessage;
+
+  /// No description provided for @rptColStatus.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Status'**
+  String get rptColStatus;
+
+  /// No description provided for @rptColReason.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Fail Reason'**
+  String get rptColReason;
+
+  /// No description provided for @rptShowing.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'{total} records mein se {from} se {to}'**
+  String rptShowing(int from, int to, int total);
+
+  /// No description provided for @rptCampaignFilter.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Campaign: {name}'**
+  String rptCampaignFilter(String name);
+
+  /// No description provided for @rptAllCampaigns.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'All Campaigns'**
+  String get rptAllCampaigns;
+
+  /// No description provided for @rptMenu.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Menu'**
+  String get rptMenu;
 }
 
 class _AppLocalizationsDelegate
