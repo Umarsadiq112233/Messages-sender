@@ -103,6 +103,9 @@ class SupabaseRepo {
         'status': l.status == DeliveryStatus.sending ? 'pending' : l.status.name,
         'reason': l.reason?.name,
         'sent_at': l.time?.toUtc().toIso8601String(),
+        'gateway_device': l.gatewayDevice,
+        'sim_slot': l.simSlot,
+        'sender_number': l.senderNumber,
       })
       .eq('id', l.id);
 
@@ -341,6 +344,9 @@ class SupabaseRepo {
     status: _enum(DeliveryStatus.values, r['status']) ?? DeliveryStatus.pending,
     reason: _enum(FailReason.values, r['reason']),
     time: _tn(r['sent_at']),
+    gatewayDevice: r['gateway_device'] as String?,
+    simSlot: (r['sim_slot'] as num?)?.toInt(),
+    senderNumber: r['sender_number'] as String?,
   );
 
   static Map<String, dynamic> logToRow(DeliveryLog l, int position) => {
@@ -353,6 +359,9 @@ class SupabaseRepo {
     'reason': l.reason?.name,
     'sent_at': l.time?.toUtc().toIso8601String(),
     'position': position,
+    'gateway_device': l.gatewayDevice,
+    'sim_slot': l.simSlot,
+    'sender_number': l.senderNumber,
   };
 
   static Campaign campaignFromRow(Map<String, dynamic> r, List<DeliveryLog> logs) {
