@@ -53,3 +53,17 @@ alter table public.delivery_logs
 alter table public.delivery_logs
   add constraint delivery_logs_status_check
   check (status in ('pending', 'sending', 'sent', 'failed', 'unconfirmed'));
+
+-- 6) Sender stamp on delivery logs: which gateway phone sent each
+--    message, from which SIM slot, and that SIM's number (typed in by
+--    the phone's owner on the Gateway screen — Android cannot reliably
+--    report a SIM's own number). Lets Reports prove whether a message
+--    went from this phone's SIM or another phone's SIM ──────────────
+alter table public.delivery_logs
+  add column if not exists gateway_device text;
+
+alter table public.delivery_logs
+  add column if not exists sim_slot int;
+
+alter table public.delivery_logs
+  add column if not exists sender_number text;
