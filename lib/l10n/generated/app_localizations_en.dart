@@ -2138,6 +2138,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reconnect => 'Reconnect';
 
   @override
+  String get gwWebViewOnly =>
+      'This is the browser panel — view only. A gateway can only be connected from the Paigham mobile app on the phone itself: open the app on the phone and tap Connect there.';
+
+  @override
   String get guide1 => 'Turn the phone on and plug in the charger';
 
   @override
