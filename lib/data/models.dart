@@ -58,6 +58,9 @@ class DeliveryLog {
     this.status = DeliveryStatus.pending,
     this.reason,
     this.time,
+    this.gatewayDevice,
+    this.simSlot,
+    this.senderNumber,
   });
 
   final String id;
@@ -68,6 +71,15 @@ class DeliveryLog {
   DeliveryStatus status;
   FailReason? reason;
   DateTime? time;
+
+  /// Sender stamp, set by the gateway phone at send time: the device
+  /// that sent this message, the SIM slot it sent from, and that SIM's
+  /// number as typed in by the phone's owner on the Gateway screen.
+  /// Null on logs that no gateway has sent (or sent before this stamp
+  /// existed) — never guessed or back-filled.
+  String? gatewayDevice;
+  int? simSlot;
+  String? senderNumber;
 }
 
 enum CampaignState { running, paused, stopped, completed }
