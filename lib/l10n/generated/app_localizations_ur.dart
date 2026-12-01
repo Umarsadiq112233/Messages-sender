@@ -2096,6 +2096,10 @@ class AppLocalizationsUr extends AppLocalizations {
   String get reconnect => 'دوبارہ کنیکٹ کریں';
 
   @override
+  String get gwWebViewOnly =>
+      'یہ براؤزر پینل ہے — صرف دیکھنے کے لیے۔ گیٹ وے صرف اسی فون پر موجود Paigham موبائل ایپ سے کنیکٹ ہو سکتا ہے: فون پر ایپ کھولیں اور وہاں کنیکٹ دبائیں۔';
+
+  @override
   String get guide1 => 'فون آن کریں اور چارجر لگائیں';
 
   @override
@@ -4403,6 +4407,10 @@ class AppLocalizationsUrLatn extends AppLocalizationsUr {
 
   @override
   String get reconnect => 'Dobara connect karo';
+
+  @override
+  String get gwWebViewOnly =>
+      'Ye browser panel hai — sirf dekhnay ke liye. Gateway sirf usi phone par Paigham mobile app se connect ho sakta hai: phone par app kholain aur wahan Connect dabain.';
 
   @override
   String get guide1 => 'Phone on karein aur charger lagayein';
