@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_icons.dart';
 import '../layout/responsive.dart';
 import '../theme/app_colors.dart';
 import '../../l10n/l10n.dart';
@@ -127,25 +128,25 @@ class _ToastCardState extends State<_ToastCard> with TickerProviderStateMixin {
     ToastType.success => (
       color: AppColors.success,
       soft: AppColors.successSoft,
-      icon: Icons.check_circle_rounded,
+      icon: AppIcons.checkCircleRounded,
       title: context.l10n.toastSuccess,
     ),
     ToastType.error => (
       color: AppColors.danger,
       soft: AppColors.dangerSoft,
-      icon: Icons.error_rounded,
+      icon: AppIcons.errorRounded,
       title: context.l10n.toastError,
     ),
     ToastType.warning => (
       color: AppColors.warning,
       soft: AppColors.warningSoft,
-      icon: Icons.warning_amber_rounded,
+      icon: AppIcons.warningAmberRounded,
       title: context.l10n.toastWarning,
     ),
     ToastType.info => (
       color: AppColors.primary,
       soft: AppColors.primarySoft,
-      icon: Icons.info_rounded,
+      icon: AppIcons.infoRounded,
       title: context.l10n.toastInfo,
     ),
   };
@@ -211,7 +212,7 @@ class _ToastCardState extends State<_ToastCard> with TickerProviderStateMixin {
                       child: const SizedBox(
                         width: 40,
                         height: 40,
-                        child: Icon(Icons.close_rounded, size: 19, color: AppColors.textSubtle),
+                        child: Icon(AppIcons.closeRounded, size: 19, color: AppColors.textSubtle),
                       ),
                     ),
                   ),

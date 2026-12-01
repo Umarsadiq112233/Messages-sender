@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/theme/app_icons.dart';
 import '../../core/motion/motion.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
@@ -90,7 +91,7 @@ class NumberFields extends StatelessWidget {
             controller: form.name,
             focusNode: form.nameFocus,
             hint: context.l10n.nameHint,
-            icon: Icons.person_outline_rounded,
+            icon: AppIcons.personOutlineRounded,
             textInputAction: TextInputAction.next,
             onChanged: (_) => onChanged(),
           ),
@@ -102,7 +103,7 @@ class NumberFields extends StatelessWidget {
             requiredMark: true,
             controller: form.phone,
             hint: '03XX-XXXXXXX',
-            icon: Icons.phone_iphone_rounded,
+            icon: AppIcons.phoneIphoneRounded,
             keyboardType: TextInputType.phone,
             inputFormatters: [PkPhoneInputFormatter()],
             errorText: dup != null ? null : err,
@@ -113,7 +114,7 @@ class NumberFields extends StatelessWidget {
               duration: const Duration(milliseconds: 250),
               transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
               child: valid
-                  ? const Icon(Icons.check_circle_rounded, key: ValueKey('ok'), color: AppColors.success)
+                  ? const Icon(AppIcons.checkCircleRounded, key: ValueKey('ok'), color: AppColors.success)
                   : const SizedBox.shrink(key: ValueKey('no')),
             ),
           ),
@@ -136,7 +137,7 @@ class NumberFields extends StatelessWidget {
                     action: TextButton.icon(
                       style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 36)),
                       onPressed: () => context.go('/numbers/${dup.id}'),
-                      icon: const Icon(Icons.open_in_new_rounded, size: 17),
+                      icon: const Icon(AppIcons.openInNewRounded, size: 17),
                       label: Text(context.l10n.openThatNumber, style: TextStyle(fontWeight: FontWeight.w700)),
                     ),
                   ).animate().fadeIn(duration: 200.ms).shakeX(hz: 4, amount: 5, duration: 400.ms),
@@ -147,7 +148,7 @@ class NumberFields extends StatelessWidget {
           AppDropdown<String?>(
             label: context.l10n.group,
             value: form.groupId,
-            icon: Icons.folder_outlined,
+            icon: AppIcons.folderOutlined,
             onChanged: (v) {
               form.groupId = v;
               onChanged();
@@ -175,7 +176,7 @@ class NumberFields extends StatelessWidget {
             label: context.l10n.noteOptional,
             controller: form.note,
             hint: context.l10n.noteHint,
-            icon: Icons.sticky_note_2_outlined,
+            icon: AppIcons.stickyNote2Outlined,
             maxLines: 3,
             minLines: 2,
             onChanged: (_) => onChanged(),
@@ -199,7 +200,7 @@ class ContactPreviewCard extends StatelessWidget {
     return SectionCard(
       title: context.l10n.livePreview,
       subtitle: context.l10n.previewSub,
-      icon: Icons.visibility_outlined,
+      icon: AppIcons.visibilityOutlined,
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(

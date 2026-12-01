@@ -1,11 +1,11 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/theme/app_icons.dart';
 import '../../core/layout/responsive.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
+import '../../core/utils/phone.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/utils/sms_counter.dart';
 import '../../core/widgets/app_button.dart';
@@ -13,10 +13,12 @@ import '../../core/widgets/app_toast.dart';
 import '../../core/widgets/badges.dart';
 import '../../core/widgets/brand.dart';
 import '../../core/widgets/common.dart';
+import '../../core/widgets/mobile_ui.dart';
 import '../../data/app_store.dart';
 import '../../data/models.dart';
 import '../../data/remote/sms_channel.dart';
 import '../../l10n/l10n.dart';
+import '../gateway/gateway_setup.dart';
 
 enum _To { all, group, selected }
 
@@ -44,11 +46,11 @@ class _ComposeScreenState extends State<ComposeScreen> {
   late _To _to;
   String? _groupId;
   bool _sending = false;
+  bool _connecting = false;
 
   /// SIMs present in this device (Android gateway phone only; empty
   /// elsewhere — the SIM 1 / SIM 2 choices below still work, the
   /// choice is a shared setting the gateway phone re-reads per SMS).
-  List<SimInfo> _sims = const [];
 
   List<(String, String)> _templates(AppLocalizations l) => [
     (l.tplSaleTitle, l.tplSale),
@@ -61,28 +63,6 @@ class _ComposeScreenState extends State<ComposeScreen> {
   void initState() {
     super.initState();
     _applyMode(widget.initialMode);
-    if (SmsChannel.isSupported) _loadSims();
-  }
-
-  Future<void> _loadSims() async {
-    final sims = await const SmsChannel().listSims();
-    if (!mounted) return;
-    setState(() => _sims = sims);
-  }
-
-  String _simLabel(int slot) {
-    final sim = _sims.where((x) => x.slot == slot).firstOrNull;
-    final n = slot + 1;
-    if (sim == null || sim.carrier.isEmpty) return context.l10n.simSlot(n);
-    return context.l10n.simSlotCarrier(n, sim.carrier);
-  }
-
-  /// Saves at once, like the Gateway screen's selector: the gateway
-  /// re-reads the choice before every message, so a campaign started
-  /// after choosing SIM 2 goes out from SIM 2 — never the other SIM.
-  void _chooseSim(int slot) {
-    final store = context.readStore;
-    store.saveSending(delaySeconds: store.settings.delaySeconds, testMode: store.settings.testMode, simSlot: slot);
   }
 
   @override
@@ -162,10 +142,15 @@ class _ComposeScreenState extends State<ComposeScreen> {
     return null;
   }
 
-  /// The SIM label exactly as the dropdown shows it — used by the
-  /// confirm dialog's "Send from" row so both always agree.
-  String _currentSimLabel(AppStore store) =>
-      store.settings.simSlot < 0 ? context.l10n.simPhoneDefault : _simLabel(store.settings.simSlot);
+  /// "0300-1234567 · SIM 1 · Jazz" — the number the message goes out from,
+  /// shown on the screen and in the confirm dialog.
+  String _senderLabel(AppStore store) {
+    final own = SmsChannel.isSupported ? store.activeSender : null;
+    final number = own?.number ?? store.gateway.simNumber;
+    if (number.isEmpty) return context.l10n.senderNotSet;
+    final sim = own != null ? simName(context, own.simSlot, own.carrier) : store.gateway.operator;
+    return [Phone.format(number), sim].where((x) => x.isNotEmpty).join(' · ');
+  }
 
   /// Confirm dialog: recipients, total SMS and sending SIM, plus a
   /// short note when it matters (Test Mode, or not enough of today's
@@ -220,15 +205,15 @@ class _ComposeScreenState extends State<ComposeScreen> {
                         const Divider(height: 1),
                         row(l.totalSmsShort, Fmt.number(totalSms)),
                         const Divider(height: 1),
-                        row(l.sendFrom, _currentSimLabel(store)),
+                        row(l.sendFrom, _senderLabel(store)),
                       ],
                     ),
                   ),
                   if (testMode)
-                    _note(Icons.info_outline_rounded, l.testModeConfirmNote, AppColors.primary, AppColors.primaryTint)
+                    _note(AppIcons.infoOutlineRounded, l.testModeConfirmNote, AppColors.primary, AppColors.primaryTint)
                   else if (remaining != null && totalSms > remaining)
                     _note(
-                      Icons.warning_amber_rounded,
+                      AppIcons.warningAmberRounded,
                       l.onlyLeftTodayNote(Fmt.number(remaining)),
                       AppColors.warningDark,
                       AppColors.warningSoft,
@@ -343,8 +328,6 @@ class _ComposeScreenState extends State<ComposeScreen> {
       return;
     }
     setState(() => _sending = true);
-    await Future<void>.delayed(const Duration(milliseconds: 600));
-    if (!mounted) return;
     store.startCampaign(
       recipients: recipients,
       message: _msg.text.trim(),
@@ -365,7 +348,8 @@ class _ComposeScreenState extends State<ComposeScreen> {
     final recipients = _recipients(store);
     final sms = SmsCount.of(_msg.text);
     final reason = _blockReason(store, recipients.length, sms);
-    final pad = mobile ? 12.0 : 24.0;
+    if (mobile) return _mobileBody(context, store, recipients, sms, reason);
+    const pad = 24.0;
 
     return Center(
       child: ConstrainedBox(
@@ -404,6 +388,470 @@ class _ComposeScreenState extends State<ComposeScreen> {
     );
   }
 
+  // ═══════════════════════════ Phone layout ═══════════════════════════
+
+  Widget _mobileBody(BuildContext context, AppStore store, List<Contact> recipients, SmsCount sms, String? reason) {
+    final l = context.l10n;
+    final online = store.gatewayOnline;
+    return ColoredBox(
+      color: MobileUi.bg,
+      child: Column(
+        children: [
+          MobileHeader(
+            title: l.newMessage,
+            subtitle: AppInfo.name,
+            action: Material(
+              color: Colors.white.withValues(alpha: .14),
+              shape: StadiumBorder(side: BorderSide(color: Colors.white.withValues(alpha: .26))),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: () => context.go('/gateway'),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: online ? const Color(0xFF7EE2A0) : const Color(0xFFFFC25C),
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 7),
+                      Text(
+                        online ? l.statusConnected : l.statusOffline,
+                        style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, box) {
+                // The message box takes whatever height is left over.
+                final used = 330 + (online ? 0 : 62) + (_to == _To.all ? 0 : 50);
+                final lines = ((box.maxHeight - used) / 23).floor().clamp(2, 10);
+                return SingleChildScrollView(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (!online) ...[_mobileOffline(context, store), const SizedBox(height: 10)],
+                      _addressCard(context, store, recipients),
+                      const SizedBox(height: 10),
+                      _messageCard(context, sms, lines),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
+          _sendBar(context, store, recipients, sms, reason),
+        ],
+      ),
+    );
+  }
+
+  /// Phone not connected: one line, with the fix right on it.
+  Widget _mobileOffline(BuildContext context, AppStore store) {
+    final l = context.l10n;
+    // On the sending phone with a number chosen, connect from here.
+    final canConnect = SmsChannel.isSupported && store.activeSender != null;
+    return Container(
+      padding: const EdgeInsetsDirectional.fromSTEB(12, 6, 6, 6),
+      decoration: BoxDecoration(
+        color: AppColors.warningSoft,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFF7C566)),
+      ),
+      child: Row(
+        children: [
+          const Icon(AppIcons.warningAmberRounded, color: AppColors.warningDark, size: 20),
+          const SizedBox(width: 9),
+          Expanded(
+            child: Text(
+              l.phoneNotConnected,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: AppColors.warningDark, fontSize: 12.5, fontWeight: FontWeight.w700),
+            ),
+          ),
+          const SizedBox(width: 8),
+          FilledButton(
+            onPressed: _connecting
+                ? null
+                : () async {
+                    if (!canConnect) return context.go('/gateway');
+                    setState(() => _connecting = true);
+                    final ok = await store.connectGateway();
+                    if (!mounted) return;
+                    setState(() => _connecting = false);
+                    if (!ok && context.mounted) context.go('/gateway');
+                  },
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.warningDark,
+              foregroundColor: Colors.white,
+              minimumSize: const Size(0, 38),
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            ),
+            child: Text(
+              _connecting ? l.connecting : (canConnect ? l.connectNow : l.openGateway),
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _label(String text) =>
+      Text(text, style: const TextStyle(color: MobileUi.ink, fontSize: 14, fontWeight: FontWeight.w800));
+
+  /// A small blue text button with an icon, e.g. "Change".
+  Widget _action(IconData icon, String label, VoidCallback onTap) => Material(
+    color: MobileUi.tint,
+    borderRadius: BorderRadius.circular(10),
+    clipBehavior: Clip.antiAlias,
+    child: InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 15, color: MobileUi.blue),
+            const SizedBox(width: 5),
+            Text(label, style: const TextStyle(color: MobileUi.blue, fontSize: 12, fontWeight: FontWeight.w800)),
+          ],
+        ),
+      ),
+    ),
+  );
+
+  /// "From" (the sender number) and "To" (the recipients) in one card.
+  Widget _addressCard(BuildContext context, AppStore store, List<Contact> recipients) {
+    final l = context.l10n;
+    final groupId = _effectiveGroupId(store);
+    final own = SmsChannel.isSupported ? store.activeSender : null;
+    final number = own?.number ?? store.gateway.simNumber;
+    final sim = own != null ? simName(context, own.simSlot, own.carrier) : store.gateway.operator;
+    void changeSim() => SmsChannel.isSupported ? showGatewaySetup(context) : context.go('/gateway');
+
+    Widget tab(_To value, IconData icon, String label) {
+      final on = _to == value;
+      return Expanded(
+        child: Semantics(
+          button: true,
+          selected: on,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => setState(() {
+              _to = value;
+              if (value == _To.group) _groupId ??= store.groups.firstOrNull?.id;
+            }),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              height: 40,
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              decoration: BoxDecoration(
+                color: on ? MobileUi.blue : Colors.transparent,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  children: [
+                    Icon(icon, size: 17, color: on ? Colors.white : MobileUi.muted),
+                    const SizedBox(width: 6),
+                    Text(
+                      label,
+                      style: TextStyle(
+                        color: on ? Colors.white : MobileUi.muted,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return MobileCard(
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // From
+          Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(color: MobileUi.tint, borderRadius: BorderRadius.circular(12)),
+                child: const Icon(AppIcons.simCardRounded, color: MobileUi.blue, size: 20),
+              ),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      [l.sendFrom, sim].where((x) => x.isNotEmpty).join(' · '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: MobileUi.muted, fontSize: 11.5, fontWeight: FontWeight.w600),
+                    ),
+                    const SizedBox(height: 1),
+                    Text(
+                      number.isEmpty ? l.senderNotSet : Phone.format(number),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: MobileUi.ink, fontSize: 15.5, fontWeight: FontWeight.w800),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              _action(AppIcons.syncRounded, l.changeShort, changeSim),
+            ],
+          ),
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 11),
+            child: Divider(height: 1, thickness: 1, color: MobileUi.line),
+          ),
+          // To
+          Row(
+            children: [
+              Expanded(child: _label(l.recipients)),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                decoration: BoxDecoration(color: MobileUi.tint, borderRadius: BorderRadius.circular(999)),
+                child: Text(
+                  Fmt.number(recipients.length),
+                  style: const TextStyle(color: MobileUi.blue, fontSize: 13, fontWeight: FontWeight.w800),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 9),
+          Container(
+            padding: const EdgeInsets.all(3),
+            decoration: BoxDecoration(color: MobileUi.bg, borderRadius: BorderRadius.circular(13)),
+            child: Row(
+              children: [
+                tab(_To.all, AppIcons.contactsOutlined, l.all),
+                tab(_To.group, AppIcons.groupsOutlined, l.group),
+                tab(_To.selected, AppIcons.checkCircleOutlineRounded, l.modeSelected),
+              ],
+            ),
+          ),
+          if (_to == _To.group) ...[
+            const SizedBox(height: 10),
+            if (store.groups.isEmpty)
+              Row(
+                children: [
+                  Expanded(child: _mutedLine(l.noGroupMade)),
+                  _action(AppIcons.addRounded, l.makeGroup, () => context.go('/groups')),
+                ],
+              )
+            else
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    for (final (i, g) in store.groups.indexed) ...[
+                      if (i > 0) const SizedBox(width: 8),
+                      MobileChip(
+                        label: g.name,
+                        count: Fmt.number(store.groupCount(g.id)),
+                        selected: groupId == g.id,
+                        onTap: () => setState(() => _groupId = g.id),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+          ],
+          if (_to == _To.selected) ...[
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    // Who was picked, by name.
+                    recipients.isEmpty ? l.noneSelectedTitle : recipients.map((c) => c.name).join(', '),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: MobileUi.ink, fontSize: 13, fontWeight: FontWeight.w600),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                _action(AppIcons.addRounded, l.chooseShort, () => context.go('/numbers')),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  void _useTemplate(String text) => setState(() {
+    _msg.text = text;
+    _msg.selection = TextSelection.collapsed(offset: text.length);
+  });
+
+  /// The message editor with its counter and ready-made templates.
+  Widget _messageCard(BuildContext context, SmsCount sms, int lines) {
+    final l = context.l10n;
+    return MobileCard(
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(child: _label(l.rptColMessage)),
+              Text(
+                '${l.charsCount(sms.characters)} · ${l.smsCount(sms.segments)}',
+                style: const TextStyle(color: MobileUi.muted, fontSize: 11.5, fontWeight: FontWeight.w600),
+              ),
+              if (_msg.text.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(start: 10),
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => setState(_msg.clear),
+                    child: Text(
+                      l.clearMessage,
+                      style: const TextStyle(color: MobileUi.blue, fontSize: 12, fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _msg,
+            minLines: lines,
+            maxLines: lines + 3,
+            onChanged: (_) => setState(() {}),
+            textDirection: _msg.text.isEmpty ? null : (_isRtl(_msg.text) ? TextDirection.rtl : TextDirection.ltr),
+            style: const TextStyle(color: MobileUi.ink, fontSize: 15, height: 1.5),
+            decoration: InputDecoration(
+              hintText: l.composeInputHint,
+              filled: true,
+              fillColor: MobileUi.bg,
+              contentPadding: const EdgeInsets.all(14),
+              border: _fieldBorder(MobileUi.line),
+              enabledBorder: _fieldBorder(MobileUi.line),
+              focusedBorder: _fieldBorder(MobileUi.blue),
+            ),
+          ),
+          const SizedBox(height: 10),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (final (i, (title, text)) in _templates(l).indexed) ...[
+                  if (i > 0) const SizedBox(width: 8),
+                  MobileChip(label: title, icon: AppIcons.descriptionOutlined, onTap: () => _useTemplate(text)),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Pinned above the bottom bar: the totals, why sending is blocked, and Send.
+  Widget _sendBar(
+    BuildContext context,
+    AppStore store,
+    List<Contact> recipients,
+    SmsCount sms,
+    String? reason,
+  ) {
+    final l = context.l10n;
+    final canSend = reason == null && !_sending;
+    final total = recipients.length * sms.segments;
+    final remaining = store.todayRemaining;
+    final warning = _msg.text.trim().isNotEmpty && recipients.isNotEmpty;
+    final facts = [
+      l.summaryRecipients(Fmt.number(recipients.length)),
+      l.summarySms(Fmt.number(total)),
+      if (remaining != null) l.summaryLeftToday(Fmt.number(remaining)),
+    ].join('  •  ');
+
+    return Container(
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        border: Border(top: BorderSide(color: MobileUi.line)),
+      ),
+      // The raised Send button of the bottom bar reaches into this space.
+      padding: const EdgeInsets.fromLTRB(12, 7, 12, 27),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          GestureDetector(
+            // A running campaign is one tap away.
+            onTap: reason == l.blockRunning ? () => context.go('/queue') : null,
+            child: Text(
+              reason ?? facts,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: reason != null && warning ? AppColors.warningDark : MobileUi.muted,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          FilledButton(
+            onPressed: canSend ? _send : null,
+            style: FilledButton.styleFrom(
+              backgroundColor: MobileUi.blue,
+              foregroundColor: Colors.white,
+              disabledBackgroundColor: AppColors.disabledBg,
+              disabledForegroundColor: AppColors.textMuted,
+              minimumSize: const Size.fromHeight(48),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (_sending)
+                  const SizedBox.square(
+                    dimension: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white),
+                  )
+                else
+                  const Icon(AppIcons.sendRounded, size: 19),
+                const SizedBox(width: 9),
+                Text(l.navSend, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ═══════════════════════════ Tablet / desktop ═══════════════════════════
+
   /// Send-icon mark, "New message" with the app name under it, and a
   /// live Connected / Offline pill driven by the same gatewayOnline
   /// check the rest of the panel uses. On phones this replaces the
@@ -428,7 +876,7 @@ class _ComposeScreenState extends State<ComposeScreen> {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(12)),
-                child: const Icon(Icons.send_rounded, color: Colors.white, size: 20),
+                child: const Icon(AppIcons.sendRounded, color: Colors.white, size: 20),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -478,7 +926,7 @@ class _ComposeScreenState extends State<ComposeScreen> {
       children: [
         Row(
           children: [
-            const Icon(Icons.warning_amber_rounded, size: 20, color: AppColors.warningDark),
+            const Icon(AppIcons.warningAmberRounded, size: 20, color: AppColors.warningDark),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
@@ -537,7 +985,7 @@ class _ComposeScreenState extends State<ComposeScreen> {
             const SizedBox(height: 12),
             if (store.groups.isEmpty) ...[
               _mutedLine(context.l10n.noGroupMade),
-              _linkButton(Icons.add_rounded, context.l10n.makeGroup, () => context.go('/groups')),
+              _linkButton(AppIcons.addRounded, context.l10n.makeGroup, () => context.go('/groups')),
             ] else
               Wrap(
                 spacing: 8,
@@ -556,12 +1004,12 @@ class _ComposeScreenState extends State<ComposeScreen> {
           if (_to == _To.selected && recipients.isEmpty) ...[
             const SizedBox(height: 12),
             _mutedLine(context.l10n.noneSelectedTitle),
-            _linkButton(Icons.storage_rounded, context.l10n.chooseFromDatabase, () => context.go('/numbers')),
+            _linkButton(AppIcons.storageRounded, context.l10n.chooseFromDatabase, () => context.go('/numbers')),
           ],
           const SizedBox(height: 12),
           Row(
             children: [
-              const Icon(Icons.people_outline_rounded, size: 20, color: AppColors.textMuted),
+              const Icon(AppIcons.peopleOutlineRounded, size: 20, color: AppColors.textMuted),
               const SizedBox(width: 9),
               Expanded(
                 child: Text.rich(
@@ -618,7 +1066,7 @@ class _ComposeScreenState extends State<ComposeScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (selected) ...[
-                  const Icon(Icons.check_rounded, size: 17, color: Colors.white),
+                  const Icon(AppIcons.checkRounded, size: 17, color: Colors.white),
                   const SizedBox(width: 6),
                 ],
                 Flexible(
@@ -642,71 +1090,38 @@ class _ComposeScreenState extends State<ComposeScreen> {
     );
   }
 
-  /// Sending-SIM choice on the Compose screen itself, as one clean
-  /// dropdown-style field ("SIM 1 · Telenor"). Picking an option
-  /// saves at once through the shared sending setting — the gateway
-  /// re-reads it before every SMS, so a campaign started after
-  /// choosing SIM 2 goes out from SIM 2, never the other SIM.
+  /// The sender number; on the gateway phone it can be changed here.
   Widget _simRow(BuildContext context, AppStore store) {
-    final selected = store.settings.simSlot;
     return Row(
       children: [
         Text('${context.l10n.sendFrom}:', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
         const SizedBox(width: 12),
         Expanded(
-          child: PopupMenuButton<int>(
-            tooltip: context.l10n.sendingSim,
-            initialValue: selected,
-            onSelected: _chooseSim,
-            position: PopupMenuPosition.under,
-            itemBuilder: (_) => [
-              for (final slot in const [-1, 0, 1])
-                PopupMenuItem<int>(
-                  value: slot,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      SizedBox(
-                        width: 26,
-                        child: slot == selected
-                            ? const Icon(Icons.check_rounded, size: 18, color: AppColors.primary)
-                            : null,
+          child: Material(
+            color: AppColors.surfaceAlt,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+              side: const BorderSide(color: AppColors.borderStrong),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: SmsChannel.isSupported ? () => showGatewaySetup(context) : () => context.go('/gateway'),
+              child: Container(
+                height: 46,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        _senderLabel(store),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600),
                       ),
-                      Flexible(
-                        child: Text(
-                          slot < 0 ? context.l10n.simPhoneDefault : _simLabel(slot),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 14.5,
-                            fontWeight: slot == selected ? FontWeight.w700 : FontWeight.w500,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-            ],
-            child: Container(
-              height: 46,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              decoration: BoxDecoration(
-                color: AppColors.surfaceAlt,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.borderStrong),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      _currentSimLabel(store),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600),
                     ),
-                  ),
-                  const Icon(Icons.expand_more_rounded, size: 21, color: AppColors.textMuted),
-                ],
+                    const Icon(AppIcons.chevronRightRounded, size: 21, color: AppColors.textMuted),
+                  ],
+                ),
               ),
             ),
           ),
@@ -717,15 +1132,8 @@ class _ComposeScreenState extends State<ComposeScreen> {
 
   bool _isRtl(String text) => RegExp(r'[؀-ۿ]').hasMatch(text);
 
-  /// "~1 min", "~1 h 22 min" — the delay between messages, rounded up.
-  String _eta(int count, int delaySeconds) {
-    final minutes = math.max(1, (count * delaySeconds / 60).ceil());
-    if (minutes < 60) return context.l10n.etaMinutes(minutes);
-    return context.l10n.etaHours(minutes ~/ 60, minutes % 60);
-  }
-
   /// The message as a chat bubble (or a quiet placeholder) and one
-  /// summary line: recipients, total SMS, left today, estimated time.
+  /// summary line: recipients, total SMS and left today.
   /// Returned as separate pieces so the page can space them out.
   List<Widget> _chatArea(BuildContext context, AppStore store, List<Contact> recipients, SmsCount sms) {
     final l = context.l10n;
@@ -745,7 +1153,6 @@ class _ComposeScreenState extends State<ComposeScreen> {
           l.summaryLeftToday(Fmt.number(remaining)),
           style: remaining <= 0 ? muted.copyWith(color: AppColors.warningDark, fontWeight: FontWeight.w800) : muted,
         ),
-      Text(_eta(recipients.length, store.settings.delaySeconds), style: muted),
     ];
 
     final summary = Wrap(
@@ -770,7 +1177,7 @@ class _ComposeScreenState extends State<ComposeScreen> {
                 width: 52,
                 height: 52,
                 decoration: BoxDecoration(color: AppColors.primaryTint, borderRadius: BorderRadius.circular(14)),
-                child: const Icon(Icons.chat_bubble_outline_rounded, size: 24, color: AppColors.primary),
+                child: const Icon(AppIcons.chatBubbleOutlineRounded, size: 24, color: AppColors.primary),
               ),
               const SizedBox(height: 12),
               Text(l.msgPreviewEmpty, textAlign: TextAlign.center, style: muted.copyWith(fontSize: 13.5)),
@@ -906,7 +1313,7 @@ class _ComposeScreenState extends State<ComposeScreen> {
                         shape: BoxShape.circle,
                         border: Border.all(color: AppColors.borderStrong),
                       ),
-                      child: const Icon(Icons.description_outlined, color: AppColors.primary, size: 21),
+                      child: const Icon(AppIcons.descriptionOutlined, color: AppColors.primary, size: 21),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -953,7 +1360,7 @@ class _ComposeScreenState extends State<ComposeScreen> {
                                   child: CircularProgressIndicator(strokeWidth: 2.6, color: Colors.white),
                                 )
                               : Icon(
-                                  Icons.send_rounded,
+                                  AppIcons.sendRounded,
                                   color: canSend ? Colors.white : AppColors.disabledFg,
                                   size: 22,
                                 ),

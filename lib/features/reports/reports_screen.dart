@@ -3,9 +3,12 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart' show DateFormat;
 
+import '../../core/theme/app_icons.dart';
 import '../../core/layout/responsive.dart';
 import '../../core/motion/motion.dart';
 import '../../core/theme/app_colors.dart';
@@ -21,6 +24,7 @@ import '../../data/models.dart';
 import '../../l10n/l10n.dart';
 
 part 'reports_widgets.dart';
+part 'reports_charts.dart';
 
 enum _Status { all, sent, failed }
 
@@ -46,6 +50,9 @@ class _ReportsScreenState extends State<ReportsScreen> {
   int _page = 0;
   int _visible = _step;
   bool _exporting = false;
+
+  /// Phone: the graphs, or the message list.
+  bool _graphs = true;
 
   @override
   void didUpdateWidget(covariant ReportsScreen old) {
@@ -256,7 +263,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                       children: [
                         if (campaign != null) ...[
                           IconButton(
-                            icon: const Icon(Icons.arrow_back_rounded),
+                            icon: const Icon(AppIcons.arrowBackRounded),
                             color: Colors.white,
                             iconSize: 26,
                             tooltip: context.l10n.backTooltip,
@@ -307,6 +314,11 @@ class _ReportsScreenState extends State<ReportsScreen> {
                                   child: _Heading(subtitle: subtitle, color: _ink, onTap: () => _openFilters(store)),
                                 ),
                               Padding(padding: const EdgeInsets.fromLTRB(12, 12, 12, 0), child: stats),
+                              if (!empty)
+                                Padding(
+                                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 2),
+                                  child: _ViewSwitch(graphs: _graphs, onChanged: (v) => setState(() => _graphs = v)),
+                                ),
                               if (empty)
                                 _NoResults(onClear: _clearFilters)
                               else if (campaign != null)
@@ -317,7 +329,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                                       ? () => _retry(campaign)
                                       : null,
                                 )
-                              else if (strip.isNotEmpty) ...[
+                              else if (!_graphs && strip.isNotEmpty) ...[
                                 _SectionTitle(
                                   title: context.l10n.rptCampaigns,
                                   action: context.l10n.rptSeeAll,
@@ -326,7 +338,16 @@ class _ReportsScreenState extends State<ReportsScreen> {
                                 _CampaignStrip(campaigns: strip, failedOnly: failedOnly, onSelect: _setCampaign),
                               ],
                               if (!empty) const SizedBox(height: 10),
-                              if (failedOnly && shown.isNotEmpty) const _FailedBand(),
+                              if (_graphs && rows.isNotEmpty)
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                                  child: _Analytics(
+                                    rows: rows,
+                                    from: campaign == null ? _dates?.start : null,
+                                    to: campaign == null ? _dates?.end : null,
+                                  ),
+                                ),
+                              if (!_graphs && failedOnly && shown.isNotEmpty) const _FailedBand(),
                               if (rows.isEmpty && !empty)
                                 Padding(
                                   padding: const EdgeInsets.all(24),
@@ -336,7 +357,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                                     style: const TextStyle(color: AppColors.textMuted, fontSize: 15),
                                   ),
                                 ),
-                              for (var i = 0; i < shown.length; i++)
+                              for (var i = 0; i < (_graphs ? 0 : shown.length); i++)
                                 _LogTile(
                                   key: ValueKey('r-${shown[i].id}-$_status-$_campaignId-$_range'),
                                   log: shown[i],
@@ -349,12 +370,12 @@ class _ReportsScreenState extends State<ReportsScreen> {
                           ),
                         ),
                       ),
-                      if (shown.length < rows.length)
+                      if (!_graphs && shown.length < rows.length)
                         Padding(
                           padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
                           child: _BlueButton(
                             label: context.l10n.rptLoadMore,
-                            icon: failedOnly ? null : Icons.sync_rounded,
+                            icon: failedOnly ? null : AppIcons.syncRounded,
                             onPressed: () => setState(() => _visible += _step),
                           ),
                         ),
@@ -383,7 +404,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _SheetHeader(icon: Icons.filter_alt_outlined, title: context.l10n.filters),
+            _SheetHeader(icon: AppIcons.filterAltOutlined, title: context.l10n.filters),
             const SizedBox(height: 12),
             _SheetLabel(context.l10n.rptDateRange),
             Wrap(
@@ -425,7 +446,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.campaign_outlined, color: _blue, size: 22),
+                  const Icon(AppIcons.campaignOutlined, color: _blue, size: 22),
                   const SizedBox(width: 10),
                   Expanded(
                     child: DropdownButtonHideUnderline(
@@ -433,7 +454,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                         // '' stands for "all campaigns".
                         value: campaignId ?? '',
                         isExpanded: true,
-                        icon: const Icon(Icons.keyboard_arrow_down_rounded, color: _ink),
+                        icon: const Icon(AppIcons.keyboardArrowDownRounded, color: _ink),
                         style: const TextStyle(
                           color: _ink,
                           fontSize: 15,
@@ -482,7 +503,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _SheetHeader(icon: Icons.campaign_outlined, title: context.l10n.rptCampaigns),
+          _SheetHeader(icon: AppIcons.campaignOutlined, title: context.l10n.rptCampaigns),
           const SizedBox(height: 8),
           for (final c in choices)
             Padding(
@@ -584,6 +605,15 @@ class _ReportsScreenState extends State<ReportsScreen> {
           if (rows.isEmpty)
             _NoResults(onClear: _clearFilters)
           else ...[
+            LayoutBuilder(
+              builder: (context, box) => _Analytics(
+                rows: rows,
+                from: campaign == null ? _dates?.start : null,
+                to: campaign == null ? _dates?.end : null,
+                wide: box.maxWidth >= 760,
+              ),
+            ),
+            const SizedBox(height: 18),
             _ReportTable(
               rows: slice,
               messageOf: (l) => store.campaignById(l.campaignId)?.title ?? '',

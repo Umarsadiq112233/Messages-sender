@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/theme/app_icons.dart';
 import '../../core/layout/responsive.dart';
 import '../../core/motion/motion.dart';
 import '../../core/theme/app_colors.dart';
@@ -30,7 +31,7 @@ class GroupsScreen extends StatelessWidget {
       title: context.l10n.groupDeleteTitle(g.name),
       message: n == 0 ? context.l10n.groupDeleteEmpty : context.l10n.groupDeleteWithNumbers(n),
       confirmLabel: context.l10n.groupDeleteConfirm,
-      icon: Icons.folder_delete_outlined,
+      icon: AppIcons.folderDeleteOutlined,
     );
     if (!ok || !context.mounted) return;
     store.deleteGroup(g);
@@ -47,7 +48,7 @@ class GroupsScreen extends StatelessWidget {
 
     final newBtn = AppButton(
       label: context.l10n.newGroup,
-      icon: Icons.create_new_folder_rounded,
+      icon: AppIcons.createNewFolderRounded,
       size: screen == ScreenSize.mobile ? AppButtonSize.lg : AppButtonSize.md,
       onPressed: () => showCreateGroupDialog(context),
     );
@@ -69,7 +70,7 @@ class GroupsScreen extends StatelessWidget {
               message: context.l10n.noGroupsMsg,
               action: AppButton(
                 label: context.l10n.firstGroup,
-                icon: Icons.create_new_folder_rounded,
+                icon: AppIcons.createNewFolderRounded,
                 onPressed: () => showCreateGroupDialog(context),
               ),
             ),
@@ -167,7 +168,7 @@ class _GroupCard extends StatelessWidget {
                     const Spacer(),
                     PopupMenuButton<String>(
                       tooltip: context.l10n.actions,
-                      icon: const Icon(Icons.more_vert_rounded, color: AppColors.textMuted),
+                      icon: const Icon(AppIcons.moreVertRounded, color: AppColors.textMuted),
                       onSelected: (v) => v == 'rename' ? onRename() : onDelete(),
                       itemBuilder: (_) => [
                         PopupMenuItem(
@@ -175,7 +176,7 @@ class _GroupCard extends StatelessWidget {
                           height: 48,
                           child: Row(
                             children: [
-                              Icon(Icons.drive_file_rename_outline_rounded, size: 20, color: AppColors.textMuted),
+                              Icon(AppIcons.driveFileRenameOutlineRounded, size: 20, color: AppColors.textMuted),
                               SizedBox(width: 12),
                               Text(context.l10n.rename),
                             ],
@@ -186,7 +187,7 @@ class _GroupCard extends StatelessWidget {
                           height: 48,
                           child: Row(
                             children: [
-                              Icon(Icons.delete_outline_rounded, size: 20, color: AppColors.danger),
+                              Icon(AppIcons.deleteOutlineRounded, size: 20, color: AppColors.danger),
                               SizedBox(width: 12),
                               Text(context.l10n.delete, style: TextStyle(color: AppColors.danger)),
                             ],
@@ -247,7 +248,7 @@ class _GroupCard extends StatelessWidget {
                     const Spacer(),
                     AppButton(
                       label: context.l10n.smsShort,
-                      icon: Icons.send_rounded,
+                      icon: AppIcons.sendRounded,
                       variant: AppButtonVariant.soft,
                       size: AppButtonSize.sm,
                       tooltip: context.l10n.smsThisGroup,
@@ -277,7 +278,7 @@ class _UngroupedCard extends StatelessWidget {
       color: AppColors.surfaceAlt,
       child: Row(
         children: [
-          const IconTile(icon: Icons.folder_off_outlined, color: AppColors.textMuted, size: 52),
+          const IconTile(icon: AppIcons.folderOffOutlined, color: AppColors.textMuted, size: 52),
           const SizedBox(width: 16),
           Expanded(
             child: Column(
@@ -288,7 +289,7 @@ class _UngroupedCard extends StatelessWidget {
               ],
             ),
           ),
-          const Icon(Icons.chevron_right_rounded, color: AppColors.textSubtle),
+          const Icon(AppIcons.chevronRightRounded, color: AppColors.textSubtle),
         ],
       ),
     );
@@ -328,7 +329,7 @@ class _NewGroupTileState extends State<_NewGroupTile> {
               AnimatedRotation(
                 turns: _hover ? .25 : 0,
                 duration: const Duration(milliseconds: 300),
-                child: Icon(Icons.add_rounded, size: 30, color: _hover ? AppColors.primary : AppColors.textMuted),
+                child: Icon(AppIcons.addRounded, size: 30, color: _hover ? AppColors.primary : AppColors.textMuted),
               ),
               const SizedBox(height: 6),
               Text(

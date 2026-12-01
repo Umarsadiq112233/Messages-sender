@@ -7,6 +7,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/theme/app_icons.dart';
 import '../../core/layout/responsive.dart';
 import '../../core/motion/motion.dart';
 import '../../core/theme/app_colors.dart';
@@ -140,7 +141,7 @@ class _BulkImportScreenState extends State<BulkImportScreen> {
     final preview = _previewCard(context, valid);
     final importBtn = AppButton(
       label: valid == 0 ? context.l10n.importBtn : context.l10n.importBtnCount(valid),
-      icon: Icons.download_done_rounded,
+      icon: AppIcons.downloadDoneRounded,
       size: mobile ? AppButtonSize.lg : AppButtonSize.md,
       expand: mobile,
       loading: _importing,
@@ -179,7 +180,7 @@ class _BulkImportScreenState extends State<BulkImportScreen> {
           actions: [
             AppButton(
               label: context.l10n.navDatabase,
-              icon: Icons.arrow_back_rounded,
+              icon: AppIcons.arrowBackRounded,
               variant: AppButtonVariant.outline,
               onPressed: () => context.go('/numbers'),
             ),
@@ -210,7 +211,7 @@ class _BulkImportScreenState extends State<BulkImportScreen> {
     return SectionCard(
       title: context.l10n.whereFrom,
       subtitle: context.l10n.twoWays,
-      icon: Icons.input_rounded,
+      icon: AppIcons.inputRounded,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -218,8 +219,8 @@ class _BulkImportScreenState extends State<BulkImportScreen> {
             value: _mode,
             onChanged: _switchMode,
             items: [
-              (value: _Mode.paste, label: context.l10n.listPaste, icon: Icons.content_paste_rounded),
-              (value: _Mode.file, label: context.l10n.fileUpload, icon: Icons.upload_file_rounded),
+              (value: _Mode.paste, label: context.l10n.listPaste, icon: AppIcons.contentPasteRounded),
+              (value: _Mode.file, label: context.l10n.fileUpload, icon: AppIcons.uploadFileRounded),
             ],
           ),
           const SizedBox(height: 18),
@@ -249,7 +250,7 @@ class _BulkImportScreenState extends State<BulkImportScreen> {
                 if (g != null) setState(() => _groupId = g.id);
               },
               style: TextButton.styleFrom(minimumSize: const Size(0, 36)),
-              icon: const Icon(Icons.add_rounded, size: 18),
+              icon: const Icon(AppIcons.addRounded, size: 18),
               label: Text(context.l10n.newGroupShort, style: TextStyle(fontWeight: FontWeight.w700)),
             ),
           ),
@@ -258,7 +259,7 @@ class _BulkImportScreenState extends State<BulkImportScreen> {
             label: context.l10n.group,
             showLabel: false,
             value: _groupId,
-            icon: Icons.folder_outlined,
+            icon: AppIcons.folderOutlined,
             onChanged: (v) => setState(() => _groupId = v),
             items: [
               DropdownMenuItem<String?>(value: null, child: Text(context.l10n.noGroup)),
@@ -295,7 +296,7 @@ class _BulkImportScreenState extends State<BulkImportScreen> {
         const SizedBox(height: 8),
         Row(
           children: [
-            const Icon(Icons.info_outline_rounded, size: 16, color: AppColors.textMuted),
+            const Icon(AppIcons.infoOutlineRounded, size: 16, color: AppColors.textMuted),
             const SizedBox(width: 6),
             Expanded(child: Text(context.l10n.pasteTip, style: AppText.caption)),
             TextButton(
@@ -353,7 +354,7 @@ class _BulkImportScreenState extends State<BulkImportScreen> {
           const SizedBox(height: 16),
           AppButton(
             label: _reading ? context.l10n.reading : context.l10n.pickFile,
-            icon: Icons.folder_open_rounded,
+            icon: AppIcons.folderOpenRounded,
             variant: AppButtonVariant.soft,
             loading: _reading,
             onPressed: _pickFile,
@@ -370,7 +371,7 @@ class _BulkImportScreenState extends State<BulkImportScreen> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.description_rounded, color: AppColors.success),
+                  const Icon(AppIcons.descriptionRounded, color: AppColors.success),
                   const SizedBox(width: 8),
                   Flexible(
                     child: Text(
@@ -387,7 +388,7 @@ class _BulkImportScreenState extends State<BulkImportScreen> {
                       _fileName = null;
                       _rows = const [];
                     }),
-                    icon: const Icon(Icons.close_rounded, size: 18),
+                    icon: const Icon(AppIcons.closeRounded, size: 18),
                   ),
                 ],
               ),
@@ -419,7 +420,7 @@ class _BulkImportScreenState extends State<BulkImportScreen> {
     return SectionCard(
       title: context.l10n.preview,
       subtitle: _rows.isEmpty ? context.l10n.previewEmptySub : context.l10n.rowsFound(_rows.length),
-      icon: Icons.fact_check_outlined,
+      icon: AppIcons.factCheckOutlined,
       child: _rows.isEmpty
           ? EmptyState(
               illustration: Illustrations.emptySearch,
@@ -541,7 +542,7 @@ class _Stepper extends StatelessWidget {
               boxShadow: step == i ? AppShadows.glow(AppColors.primary, strength: .3) : null,
             ),
             child: step > i
-                ? const Icon(Icons.check_rounded, color: Colors.white, size: 18)
+                ? const Icon(AppIcons.checkRounded, color: Colors.white, size: 18)
                 : Text(
                     '${i + 1}',
                     style: TextStyle(
@@ -623,19 +624,19 @@ class _PreviewRow extends StatelessWidget {
         AppColors.success,
         const Color(0xFFF0FDF4),
         context.l10n.valid,
-        Icons.check_circle_rounded,
+        AppIcons.checkCircleRounded,
       ),
       ImportRowStatus.duplicate => (
         AppColors.danger,
         const Color(0xFFFEF2F2),
         context.l10n.duplicate,
-        Icons.content_copy_rounded,
+        AppIcons.contentCopyRounded,
       ),
       ImportRowStatus.invalid => (
         AppColors.warningDark,
         const Color(0xFFFFFBEB),
         context.l10n.invalidShort,
-        Icons.warning_amber_rounded,
+        AppIcons.warningAmberRounded,
       ),
     };
     return Container(
@@ -748,14 +749,14 @@ class _ResultCard extends StatelessWidget {
                 children: [
                   AppButton(
                     label: context.l10n.importMore,
-                    icon: Icons.upload_file_rounded,
+                    icon: AppIcons.uploadFileRounded,
                     variant: AppButtonVariant.outline,
                     size: AppButtonSize.lg,
                     onPressed: onAgain,
                   ),
                   AppButton(
                     label: context.l10n.viewDatabase,
-                    icon: Icons.contacts_rounded,
+                    icon: AppIcons.contactsRounded,
                     size: AppButtonSize.lg,
                     onPressed: () => context.go(group == null ? '/numbers' : '/numbers?group=${group!.id}'),
                   ),

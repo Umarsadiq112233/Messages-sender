@@ -298,7 +298,10 @@ class MainActivity : FlutterActivity() {
                         // Multipart: only done when EVERY part is accepted.
                         if (remaining <= 0) finish(true, "ok")
                     } else {
-                        finish(false, codeForResult(resultCode))
+                        // The radio's own error number, when it gives one.
+                        val detail = intent?.getIntExtra("errorCode", -1) ?: -1
+                        val code = codeForResult(resultCode)
+                        finish(false, if (detail >= 0) "$code:$detail" else code)
                     }
                 }
             }
@@ -344,12 +347,15 @@ class MainActivity : FlutterActivity() {
         SmsManager.RESULT_ERROR_NULL_PDU -> "nullPdu"
         SmsManager.RESULT_ERROR_RADIO_OFF -> "radioOff"
         else -> {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
-                resultCode == SmsManager.RESULT_ERROR_LIMIT_EXCEEDED
-            ) {
-                "limitExceeded"
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                when (resultCode) {
+                    SmsManager.RESULT_ERROR_LIMIT_EXCEEDED -> "limitExceeded"
+                    SmsManager.RESULT_NETWORK_REJECT -> "networkReject"
+                    SmsManager.RESULT_RADIO_NOT_AVAILABLE -> "radioOff"
+                    else -> "sendFailed:$resultCode"
+                }
             } else {
-                "sendFailed"
+                "sendFailed:$resultCode"
             }
         }
     }

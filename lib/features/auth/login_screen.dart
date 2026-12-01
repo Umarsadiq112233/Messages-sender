@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
+import '../../core/theme/app_icons.dart';
 import '../../core/layout/responsive.dart';
 import '../../core/motion/motion.dart';
 import '../../core/theme/app_colors.dart';
@@ -40,9 +41,9 @@ class _DesktopLogin extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final features = [
-      (Icons.upload_file_rounded, context.l10n.loginFeat1Title, context.l10n.loginFeat1Sub),
-      (Icons.track_changes_rounded, context.l10n.loginFeat2Title, context.l10n.loginFeat2Sub),
-      (Icons.insert_chart_rounded, context.l10n.loginFeat3Title, context.l10n.loginFeat3Sub),
+      (AppIcons.uploadFileRounded, context.l10n.loginFeat1Title, context.l10n.loginFeat1Sub),
+      (AppIcons.trackChangesRounded, context.l10n.loginFeat2Title, context.l10n.loginFeat2Sub),
+      (AppIcons.insertChartRounded, context.l10n.loginFeat3Title, context.l10n.loginFeat3Sub),
     ];
     return Scaffold(
       backgroundColor: Colors.white,
@@ -405,7 +406,7 @@ class _LoginFormState extends State<_LoginForm> {
               label: context.l10n.username,
               controller: _user,
               hint: context.l10n.usernameHint,
-              icon: Icons.person_outline_rounded,
+              icon: AppIcons.personOutlineRounded,
               errorText: _userError,
               autofillHints: const [AutofillHints.username],
               textInputAction: TextInputAction.next,
@@ -423,7 +424,7 @@ class _LoginFormState extends State<_LoginForm> {
               controller: _pass,
               focusNode: _passFocus,
               hint: '••••••••',
-              icon: Icons.lock_outline_rounded,
+              icon: AppIcons.lockOutlineRounded,
               obscure: !_show,
               errorText: _passError,
               autofillHints: const [AutofillHints.password],
@@ -442,7 +443,7 @@ class _LoginFormState extends State<_LoginForm> {
                     turns: Tween(begin: .75, end: 1.0).animate(a),
                     child: FadeTransition(opacity: a, child: c),
                   ),
-                  child: Icon(_show ? Icons.visibility_off_outlined : Icons.visibility_outlined, key: ValueKey(_show)),
+                  child: Icon(_show ? AppIcons.visibilityOffOutlined : AppIcons.visibilityOutlined, key: ValueKey(_show)),
                 ),
               ),
             ),
@@ -459,7 +460,7 @@ class _LoginFormState extends State<_LoginForm> {
           step(
             AppButton(
               label: _loading ? context.l10n.loggingIn : context.l10n.login,
-              icon: Icons.login_rounded,
+              icon: AppIcons.loginRounded,
               size: mobile ? AppButtonSize.xl : AppButtonSize.lg,
               expand: true,
               loading: _loading,
@@ -486,14 +487,14 @@ class _LoginFormState extends State<_LoginForm> {
             ModalHeader(
               title: context.l10n.forgotTitle,
               subtitle: context.l10n.forgotSubtitle,
-              icon: Icons.lock_reset_rounded,
+              icon: AppIcons.lockResetRounded,
             ),
             const SizedBox(height: 22),
             AppTextField(
               label: context.l10n.registeredMobile,
               controller: phone,
               hint: '03XX-XXXXXXX',
-              icon: Icons.phone_iphone_rounded,
+              icon: AppIcons.phoneIphoneRounded,
               keyboardType: TextInputType.phone,
               inputFormatters: [PkPhoneInputFormatter()],
             ),
@@ -502,7 +503,7 @@ class _LoginFormState extends State<_LoginForm> {
             const SizedBox(height: 22),
             AppButton(
               label: context.l10n.sendResetCode,
-              icon: Icons.sms_rounded,
+              icon: AppIcons.smsRounded,
               expand: true,
               size: AppButtonSize.lg,
               onPressed: () {
@@ -537,7 +538,7 @@ class _DemoHint extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           child: Row(
             children: [
-              const Icon(Icons.key_rounded, color: AppColors.primary, size: 20),
+              const Icon(AppIcons.keyRounded, color: AppColors.primary, size: 20),
               const SizedBox(width: 10),
               Expanded(
                 child: Text.rich(

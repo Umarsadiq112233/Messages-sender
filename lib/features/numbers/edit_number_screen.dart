@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/theme/app_icons.dart';
 import '../../core/layout/responsive.dart';
 import '../../core/motion/motion.dart';
 import '../../core/theme/app_colors.dart';
@@ -106,7 +107,7 @@ class _EditNumberScreenState extends State<EditNumberScreen> {
           message: context.l10n.maybeDeleted,
           action: AppButton(
             label: context.l10n.backToDb,
-            icon: Icons.arrow_back_rounded,
+            icon: AppIcons.arrowBackRounded,
             onPressed: () => context.go('/numbers'),
           ),
         ),
@@ -121,7 +122,7 @@ class _EditNumberScreenState extends State<EditNumberScreen> {
     final formCard = SectionCard(
       title: context.l10n.editDetails,
       subtitle: _dirty ? context.l10n.unsavedChanges : context.l10n.editHint,
-      icon: Icons.edit_rounded,
+      icon: AppIcons.editRounded,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -134,14 +135,14 @@ class _EditNumberScreenState extends State<EditNumberScreen> {
               children: [
                 AppButton(
                   label: context.l10n.back,
-                  icon: Icons.arrow_back_rounded,
+                  icon: AppIcons.arrowBackRounded,
                   variant: AppButtonVariant.ghost,
                   onPressed: _back,
                 ),
                 const Spacer(),
                 AppButton(
                   label: context.l10n.saveChanges,
-                  icon: Icons.check_rounded,
+                  icon: AppIcons.checkRounded,
                   loading: _saving,
                   onPressed: _dirty ? _save : null,
                 ),
@@ -154,24 +155,24 @@ class _EditNumberScreenState extends State<EditNumberScreen> {
 
     final info = SectionCard(
       title: context.l10n.numberDetails,
-      icon: Icons.info_outline_rounded,
+      icon: AppIcons.infoOutlineRounded,
       child: Column(
         children: [
-          _InfoRow(icon: Icons.event_rounded, label: context.l10n.dateAdded, value: Fmt.dateTime(c.createdAt)),
+          _InfoRow(icon: AppIcons.eventRounded, label: context.l10n.dateAdded, value: Fmt.dateTime(c.createdAt)),
           _InfoRow(
-            icon: Icons.mark_chat_read_rounded,
+            icon: AppIcons.markChatReadRounded,
             label: context.l10n.smsSentCount,
             value: '$sent',
             color: AppColors.success,
           ),
           _InfoRow(
-            icon: Icons.sms_failed_rounded,
+            icon: AppIcons.smsFailedRounded,
             label: context.l10n.statusFailed,
             value: '$failed',
             color: AppColors.danger,
           ),
           _InfoRow(
-            icon: Icons.schedule_rounded,
+            icon: AppIcons.scheduleRounded,
             label: context.l10n.lastSms,
             value: logs.isEmpty ? '—' : context.l10n.ago(logs.first.time!),
             last: true,
@@ -183,7 +184,7 @@ class _EditNumberScreenState extends State<EditNumberScreen> {
     final history = SectionCard(
       title: context.l10n.smsHistory,
       subtitle: logs.isEmpty ? null : context.l10n.lastNSms(logs.length.clamp(0, 6).toInt()),
-      icon: Icons.history_rounded,
+      icon: AppIcons.historyRounded,
       child: logs.isEmpty
           ? EmptyState(
               illustration: Illustrations.emptyInbox,
@@ -219,7 +220,7 @@ class _EditNumberScreenState extends State<EditNumberScreen> {
           ),
           AppButton(
             label: context.l10n.deleteNumber,
-            icon: Icons.delete_outline_rounded,
+            icon: AppIcons.deleteOutlineRounded,
             variant: AppButtonVariant.danger,
             onPressed: _delete,
           ),
@@ -249,7 +250,7 @@ class _EditNumberScreenState extends State<EditNumberScreen> {
             children: [
               AppButton(
                 label: _dirty ? context.l10n.saveChanges : context.l10n.noChanges,
-                icon: Icons.check_rounded,
+                icon: AppIcons.checkRounded,
                 size: AppButtonSize.lg,
                 expand: true,
                 loading: _saving,

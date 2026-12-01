@@ -641,6 +641,56 @@ class AppLocalizationsUr extends AppLocalizations {
   }
 
   @override
+  String get homeGatewayConnected => 'گیٹ وے جڑا ہوا ہے';
+
+  @override
+  String homeHi(String name) {
+    return 'ہیلو، $name';
+  }
+
+  @override
+  String get homeOfflineBanner =>
+      'گیٹ وے آف لائن ہے —\nپیغامات قطار میں رہیں گے';
+
+  @override
+  String get homeOpenGateway => 'گیٹ وے کھولیں';
+
+  @override
+  String get homeSentToday => 'آج بھیجے';
+
+  @override
+  String get homeRemainingToday => 'آج باقی';
+
+  @override
+  String get homeFailedToday => 'آج ناکام';
+
+  @override
+  String homeUsed(int used) {
+    return '$used% استعمال';
+  }
+
+  @override
+  String get homeLimitReached => 'آج کی حد پوری ہو گئی';
+
+  @override
+  String get homeContacts => 'رابطے';
+
+  @override
+  String get homeQueue => 'قطار';
+
+  @override
+  String get homeRecent => 'حالیہ سرگرمی';
+
+  @override
+  String get homeSeeAll => 'سب دیکھیں';
+
+  @override
+  String get homeEmptyTitle => 'ابھی کوئی پیغام نہیں';
+
+  @override
+  String get homeEmptyMsg => 'اپنا پہلا ایس ایم ایس بھیجیں۔';
+
+  @override
   String get statTotalNumbers => 'کل نمبر';
 
   @override
@@ -1867,7 +1917,7 @@ class AppLocalizationsUr extends AppLocalizations {
   String get secSending => 'سینڈنگ';
 
   @override
-  String get secSendingSub => 'پیغامات کا وقفہ، ٹیسٹ موڈ اور بھیجنے والی سم';
+  String get secSendingSub => 'بھیجنے والا نمبر اور سم';
 
   @override
   String get secAccountSub => 'آپ کی پروفائل اور پاس ورڈ';
@@ -2313,6 +2363,216 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get rptMenu => 'مینو';
+
+  @override
+  String get failRadioOff => 'ایئرپلین موڈ آن ہے یا موبائل ریڈیو بند ہے';
+
+  @override
+  String get failNoService => 'موبائل سگنل نہیں تھا';
+
+  @override
+  String get failCarrierRejected =>
+      'نیٹ ورک نے رد کیا — سم کا بیلنس / ایس ایم ایس پیکج چیک کریں';
+
+  @override
+  String get failDeviceLimit =>
+      'فون کی ایس ایم ایس حد پوری ہو گئی — کچھ دیر بعد بھیجیں';
+
+  @override
+  String get setupTitle => 'فون سیٹ اپ';
+
+  @override
+  String get setupIntro =>
+      'اس فون سے ایس ایم ایس بھیجنے کے لیے تین آسان مراحل۔';
+
+  @override
+  String get setupLater => 'بعد میں';
+
+  @override
+  String get setupStepPermission => 'ایس ایم ایس کی اجازت';
+
+  @override
+  String get setupAllow => 'اجازت دیں';
+
+  @override
+  String get setupAllowed => 'ایس ایم ایس کی اجازت مل گئی';
+
+  @override
+  String get setupStepSim => 'سم منتخب کریں';
+
+  @override
+  String get setupSimHint =>
+      'وہ سم منتخب کریں جس میں ایس ایم ایس پیکج یا بیلنس ہے۔';
+
+  @override
+  String get setupNoSimList =>
+      'سم کی فہرست نہیں ملی۔ فون کی اجازت دیں، ورنہ ڈیفالٹ سم استعمال ہوگی۔';
+
+  @override
+  String setupStepNumber(int count, int max) {
+    return 'بھیجنے والا نمبر ($count/$max)';
+  }
+
+  @override
+  String get setupNewNumber => 'نیا نمبر شامل کریں';
+
+  @override
+  String get setupNumberLabel => 'اس سم کا نمبر';
+
+  @override
+  String get setupPickSim => 'پہلے سم منتخب کریں';
+
+  @override
+  String get setupConfirmTitle => 'نمبر کی تصدیق کریں';
+
+  @override
+  String setupConfirmMsg(String number, String sim) {
+    return 'پیغامات $number ($sim) سے جائیں گے۔ کیا یہ نمبر درست ہے؟';
+  }
+
+  @override
+  String get setupConfirmYes => 'ہاں، محفوظ کریں';
+
+  @override
+  String setupLimit(int max) {
+    return 'ایک اکاؤنٹ پر صرف $max نمبر۔ نیا شامل کرنے کے لیے ایک حذف کریں۔';
+  }
+
+  @override
+  String get setupConnect => 'محفوظ کریں اور جوڑیں';
+
+  @override
+  String get setupConnectFailed =>
+      'جڑ نہیں سکا۔ ایس ایم ایس کی اجازت چیک کر کے دوبارہ کوشش کریں۔';
+
+  @override
+  String setupDoneMsg(String device, String sim, String number) {
+    return '$device\n$sim\n$number\n\nاب پیغامات اسی نمبر سے جائیں گے۔';
+  }
+
+  @override
+  String get setupDoneButton => 'ٹھیک ہے';
+
+  @override
+  String get setupDeleteTitle => 'نمبر حذف کریں؟';
+
+  @override
+  String setupDeleteMsg(String number) {
+    return '$number اکاؤنٹ سے ہٹ جائے گا۔ پرانی رپورٹس میں رہے گا۔';
+  }
+
+  @override
+  String get senderTitle => 'بھیجنے والا نمبر';
+
+  @override
+  String get senderNotSet => 'بھیجنے والا نمبر مقرر نہیں';
+
+  @override
+  String senderSaved(String numbers) {
+    return 'محفوظ نمبر: $numbers';
+  }
+
+  @override
+  String get senderChange => 'سم / نمبر بدلیں';
+
+  @override
+  String pendingUploads(int count) {
+    return '$count تبدیلیاں انٹرنیٹ کا انتظار کر رہی ہیں';
+  }
+
+  @override
+  String get offlineData =>
+      'انٹرنیٹ نہیں — فون میں محفوظ ڈیٹا دکھایا جا رہا ہے';
+
+  @override
+  String get databaseNotReady =>
+      'ڈیٹابیس اپڈیٹ باقی ہے: supabase/gateway_senders.sql چلائیں۔';
+
+  @override
+  String get instantSending => 'پیغام فوراً بھیجا جاتا ہے، کوئی تاخیر نہیں۔';
+
+  @override
+  String get homeOverview => 'آپ کے پیغامات کا خلاصہ';
+
+  @override
+  String get homeInQueue => 'قطار میں';
+
+  @override
+  String get homeProgress => 'آج کی پیش رفت';
+
+  @override
+  String homeCompleted(int percent) {
+    return '$percent% مکمل';
+  }
+
+  @override
+  String get homeQuickActions => 'فوری کام';
+
+  @override
+  String homeLastActive(String time) {
+    return 'آخری سرگرمی · $time';
+  }
+
+  @override
+  String get selectAll => 'سب منتخب کریں';
+
+  @override
+  String get clearMessage => 'صاف کریں';
+
+  @override
+  String selectContact(String name) {
+    return '$name منتخب کریں';
+  }
+
+  @override
+  String get connectNow => 'جوڑیں';
+
+  @override
+  String get changeShort => 'بدلیں';
+
+  @override
+  String get chooseShort => 'منتخب کریں';
+
+  @override
+  String get rptGraphs => 'گراف';
+
+  @override
+  String get rptMessagesTab => 'پیغامات';
+
+  @override
+  String get rptDeliveryStatus => 'ترسیل کی حالت';
+
+  @override
+  String get rptSuccess => 'کامیاب';
+
+  @override
+  String get rptTrend => 'وقت کے ساتھ پیغامات';
+
+  @override
+  String get rptFailReasons => 'ناکامی کی وجوہات';
+
+  @override
+  String get rptOtherReason => 'دیگر';
+
+  @override
+  String get displayName => 'ظاہر ہونے والا نام';
+
+  @override
+  String get saveName => 'نام محفوظ کریں';
+
+  @override
+  String nameSaved(String name) {
+    return 'نام تبدیل ہو گیا: $name';
+  }
+
+  @override
+  String get nameNotSaved =>
+      'نام محفوظ نہیں ہوا۔ انٹرنیٹ چیک کر کے دوبارہ کوشش کریں۔';
+
+  @override
+  String nameInvalid(int max) {
+    return 'نام لکھیں (زیادہ سے زیادہ $max حروف)';
+  }
 }
 
 /// The translations for Urdu, using the Latin script (`ur_Latn`).
@@ -2949,6 +3209,56 @@ class AppLocalizationsUrLatn extends AppLocalizationsUr {
   String dashSubtitle(String weekday, String date) {
     return '$weekday, $date — panel ka poora haal ek nazar mein';
   }
+
+  @override
+  String get homeGatewayConnected => 'Gateway Connected';
+
+  @override
+  String homeHi(String name) {
+    return 'Hi, $name';
+  }
+
+  @override
+  String get homeOfflineBanner =>
+      'Gateway offline hai —\nmessages queue mein rahenge';
+
+  @override
+  String get homeOpenGateway => 'Gateway kholein';
+
+  @override
+  String get homeSentToday => 'Aaj bheje';
+
+  @override
+  String get homeRemainingToday => 'Aaj baqi';
+
+  @override
+  String get homeFailedToday => 'Aaj failed';
+
+  @override
+  String homeUsed(int used) {
+    return '$used% istemal';
+  }
+
+  @override
+  String get homeLimitReached => 'Roz ki limit poori ho gayi';
+
+  @override
+  String get homeContacts => 'Contacts';
+
+  @override
+  String get homeQueue => 'Queue';
+
+  @override
+  String get homeRecent => 'Recent activity';
+
+  @override
+  String get homeSeeAll => 'View all';
+
+  @override
+  String get homeEmptyTitle => 'Abhi koi message nahi';
+
+  @override
+  String get homeEmptyMsg => 'Apna pehla SMS message bhejein.';
 
   @override
   String get statTotalNumbers => 'Total Numbers';
@@ -4178,7 +4488,7 @@ class AppLocalizationsUrLatn extends AppLocalizationsUr {
   String get secSending => 'Sending';
 
   @override
-  String get secSendingSub => 'Message ka waqfa, test mode aur bhejne wali SIM';
+  String get secSendingSub => 'Bhejne wala number aur SIM';
 
   @override
   String get secAccountSub => 'Aap ki profile aur password';
@@ -4626,4 +4936,212 @@ class AppLocalizationsUrLatn extends AppLocalizationsUr {
 
   @override
   String get rptMenu => 'Menu';
+
+  @override
+  String get failRadioOff => 'Airplane mode on hai ya mobile radio band hai';
+
+  @override
+  String get failNoService => 'Mobile signal nahi tha';
+
+  @override
+  String get failCarrierRejected =>
+      'Network ne reject kiya — SIM ka balance / SMS package check karein';
+
+  @override
+  String get failDeviceLimit =>
+      'Phone ki SMS limit poori ho gayi — kuch der baad bhejein';
+
+  @override
+  String get setupTitle => 'Phone setup';
+
+  @override
+  String get setupIntro => 'Is phone se SMS bhejne ke liye 3 aasan steps.';
+
+  @override
+  String get setupLater => 'Baad mein';
+
+  @override
+  String get setupStepPermission => 'SMS ki ijazat';
+
+  @override
+  String get setupAllow => 'Ijazat dein';
+
+  @override
+  String get setupAllowed => 'SMS ki ijazat mil gayi';
+
+  @override
+  String get setupStepSim => 'SIM chunein';
+
+  @override
+  String get setupSimHint =>
+      'Wo SIM chunein jis mein SMS package ya balance hai.';
+
+  @override
+  String get setupNoSimList =>
+      'SIM list nahi mili. Phone permission dein, warna default SIM use hogi.';
+
+  @override
+  String setupStepNumber(int count, int max) {
+    return 'Sender number ($count/$max)';
+  }
+
+  @override
+  String get setupNewNumber => 'Naya number add karein';
+
+  @override
+  String get setupNumberLabel => 'Is SIM ka number';
+
+  @override
+  String get setupPickSim => 'Pehle SIM chunein';
+
+  @override
+  String get setupConfirmTitle => 'Number confirm karein';
+
+  @override
+  String setupConfirmMsg(String number, String sim) {
+    return 'Messages $number ($sim) se jayenge. Kya yeh number sahi hai?';
+  }
+
+  @override
+  String get setupConfirmYes => 'Haan, save karein';
+
+  @override
+  String setupLimit(int max) {
+    return 'Ek account par sirf $max numbers. Naya add karne ke liye ek delete karein.';
+  }
+
+  @override
+  String get setupConnect => 'Save aur connect karein';
+
+  @override
+  String get setupConnectFailed =>
+      'Connect nahi ho saka. SMS ki ijazat check karein aur dobara koshish karein.';
+
+  @override
+  String setupDoneMsg(String device, String sim, String number) {
+    return '$device\n$sim\n$number\n\nAb se messages isi number se jayenge.';
+  }
+
+  @override
+  String get setupDoneButton => 'Theek hai';
+
+  @override
+  String get setupDeleteTitle => 'Number delete karein?';
+
+  @override
+  String setupDeleteMsg(String number) {
+    return '$number account se hat jayega. Purane reports mein rahega.';
+  }
+
+  @override
+  String get senderTitle => 'Sender number';
+
+  @override
+  String get senderNotSet => 'Sender number set nahi';
+
+  @override
+  String senderSaved(String numbers) {
+    return 'Saved numbers: $numbers';
+  }
+
+  @override
+  String get senderChange => 'SIM / number badlein';
+
+  @override
+  String pendingUploads(int count) {
+    return '$count changes internet ka intezar kar rahi hain';
+  }
+
+  @override
+  String get offlineData => 'Internet nahi — phone ka saved data dikh raha hai';
+
+  @override
+  String get databaseNotReady =>
+      'Database update baqi hai: supabase/gateway_senders.sql chalayein.';
+
+  @override
+  String get instantSending => 'Message foran bheja jata hai, koi delay nahi.';
+
+  @override
+  String get homeOverview => 'Here\'s your messaging overview';
+
+  @override
+  String get homeInQueue => 'In queue';
+
+  @override
+  String get homeProgress => 'Today\'s progress';
+
+  @override
+  String homeCompleted(int percent) {
+    return '$percent% completed';
+  }
+
+  @override
+  String get homeQuickActions => 'Quick actions';
+
+  @override
+  String homeLastActive(String time) {
+    return 'Last active · $time';
+  }
+
+  @override
+  String get selectAll => 'Sab chunein';
+
+  @override
+  String get clearMessage => 'Saaf karein';
+
+  @override
+  String selectContact(String name) {
+    return '$name ko chunein';
+  }
+
+  @override
+  String get connectNow => 'Connect karein';
+
+  @override
+  String get changeShort => 'Badlein';
+
+  @override
+  String get chooseShort => 'Chunein';
+
+  @override
+  String get rptGraphs => 'Graphs';
+
+  @override
+  String get rptMessagesTab => 'Messages';
+
+  @override
+  String get rptDeliveryStatus => 'Delivery status';
+
+  @override
+  String get rptSuccess => 'Kamyab';
+
+  @override
+  String get rptTrend => 'Waqt ke saath messages';
+
+  @override
+  String get rptFailReasons => 'Fail hone ki wajah';
+
+  @override
+  String get rptOtherReason => 'Doosri wajah';
+
+  @override
+  String get displayName => 'Display name';
+
+  @override
+  String get saveName => 'Naam save karein';
+
+  @override
+  String nameSaved(String name) {
+    return 'Naam badal gaya: $name';
+  }
+
+  @override
+  String get nameNotSaved =>
+      'Naam save nahi hua. Internet check karke dobara koshish karein.';
+
+  @override
+  String nameInvalid(int max) {
+    return 'Naam likhein (zyada se zyada $max huroof)';
+  }
 }

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/theme/app_icons.dart';
 import '../../core/layout/responsive.dart';
 import '../../core/motion/motion.dart';
 import '../../core/theme/app_colors.dart';
@@ -18,6 +19,7 @@ import '../../data/app_store.dart';
 import '../../data/models.dart';
 import '../shared/shared_widgets.dart';
 import '../../l10n/l10n.dart';
+import 'home_mobile.dart';
 
 /// Screen 2 — Dashboard: everything at a glance.
 class DashboardScreen extends StatelessWidget {
@@ -25,6 +27,8 @@ class DashboardScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Phones get the compact Home design; the grid below is for wider screens.
+    if (context.isMobile) return const HomeMobile();
     final store = context.store;
     final screen = context.screenSize;
     final now = DateTime.now();
@@ -96,22 +100,16 @@ class DashboardScreen extends StatelessWidget {
         const SizedBox(height: 16),
         chart.enter(context, index: 3),
         const SizedBox(height: 16),
-        if (screen != ScreenSize.mobile)
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(child: package),
-                const SizedBox(width: 16),
-                Expanded(child: gateway),
-              ],
-            ),
-          ).enter(context, index: 4)
-        else ...[
-          package.enter(context, index: 4),
-          const SizedBox(height: 16),
-          gateway.enter(context, index: 5),
-        ],
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(child: package),
+              const SizedBox(width: 16),
+              Expanded(child: gateway),
+            ],
+          ),
+        ).enter(context, index: 4),
         const SizedBox(height: 16),
         activity.enter(context, index: 6),
       ],
@@ -136,7 +134,7 @@ class _StatsGrid extends StatelessWidget {
 
     final cards = <Widget>[
       _StatCard(
-        icon: Icons.contacts_rounded,
+        icon: AppIcons.contactsRounded,
         label: context.l10n.statTotalNumbers,
         value: store.totalNumbers,
         color: AppColors.primary,
@@ -145,7 +143,7 @@ class _StatsGrid extends StatelessWidget {
         footer: Text(context.l10n.statInGroups(store.groups.length), style: AppText.caption),
       ),
       _StatCard(
-        icon: Icons.today_rounded,
+        icon: AppIcons.todayRounded,
         label: context.l10n.statToday,
         value: today,
         color: AppColors.teal,
@@ -165,7 +163,7 @@ class _StatsGrid extends StatelessWidget {
         ),
       ),
       _StatCard(
-        icon: Icons.mark_chat_read_rounded,
+        icon: AppIcons.markChatReadRounded,
         label: context.l10n.statTotalSent,
         value: sent,
         color: AppColors.success,
@@ -173,7 +171,7 @@ class _StatsGrid extends StatelessWidget {
         onTap: () => context.go('/reports'),
         footer: Row(
           children: [
-            const Icon(Icons.trending_up_rounded, size: 17, color: AppColors.success),
+            const Icon(AppIcons.trendingUpRounded, size: 17, color: AppColors.success),
             const SizedBox(width: 4),
             Flexible(
               child: Text(
@@ -185,7 +183,7 @@ class _StatsGrid extends StatelessWidget {
         ),
       ),
       _StatCard(
-        icon: Icons.sms_failed_rounded,
+        icon: AppIcons.smsFailedRounded,
         label: context.l10n.statusFailed,
         value: failed,
         color: AppColors.danger,
@@ -279,7 +277,7 @@ class _StatCard extends StatelessWidget {
             children: [
               IconTile(icon: icon, color: color, size: compact ? 40 : 46, filled: true),
               const Spacer(),
-              if (!compact) const Icon(Icons.arrow_outward_rounded, size: 18, color: AppColors.textSubtle),
+              if (!compact) const Icon(AppIcons.arrowOutwardRounded, size: 18, color: AppColors.textSubtle),
             ],
           ),
           SizedBox(height: compact ? 14 : 18),
@@ -343,7 +341,7 @@ class _QuickSendHero extends StatelessWidget {
             PositionedDirectional(
               end: mobile ? 18 : 22,
               top: mobile ? 18 : 22,
-              child: Icon(Icons.send_rounded, color: Colors.white.withValues(alpha: .9), size: mobile ? 34 : 40)
+              child: Icon(AppIcons.sendRounded, color: Colors.white.withValues(alpha: .9), size: mobile ? 34 : 40)
                   .animate(onPlay: (c) => c.repeat(reverse: true))
                   .move(begin: Offset.zero, end: const Offset(6, -6), duration: 1600.ms, curve: Curves.easeInOutSine)
                   .rotate(begin: 0, end: -.03),
@@ -378,7 +376,7 @@ class _QuickSendHero extends StatelessWidget {
                   const SizedBox(height: 20),
                   AppButton(
                     label: context.l10n.sendNewSms,
-                    icon: Icons.send_rounded,
+                    icon: AppIcons.sendRounded,
                     variant: AppButtonVariant.white,
                     size: AppButtonSize.lg,
                     expand: true,
@@ -407,7 +405,7 @@ class _ChartCard extends StatelessWidget {
     return SectionCard(
       title: context.l10n.chartTitle,
       subtitle: hasData ? context.l10n.chartSubtitleData(Fmt.number(total)) : context.l10n.chartSubtitleEmpty,
-      icon: Icons.bar_chart_rounded,
+      icon: AppIcons.barChartRounded,
       trailing: hasData && !context.isMobile
           ? Row(
               mainAxisSize: MainAxisSize.min,
@@ -430,7 +428,7 @@ class _ChartCard extends StatelessWidget {
               compact: true,
               action: AppButton(
                 label: context.l10n.sendNewSms,
-                icon: Icons.send_rounded,
+                icon: AppIcons.sendRounded,
                 onPressed: () => context.go('/send'),
               ),
             ),
@@ -582,7 +580,7 @@ class _ActivityCard extends StatelessWidget {
     return SectionCard(
       title: context.l10n.recentActivity,
       subtitle: context.l10n.last5,
-      icon: Icons.history_rounded,
+      icon: AppIcons.historyRounded,
       trailing: TextButton(
         onPressed: () => context.go('/reports'),
         child: Text(context.l10n.navReports, style: TextStyle(fontWeight: FontWeight.w700)),
@@ -619,7 +617,7 @@ class _PackageCard extends StatelessWidget {
     return SectionCard(
       title: context.l10n.packageLimit,
       subtitle: context.l10n.packageLimitSub,
-      icon: Icons.inventory_2_rounded,
+      icon: AppIcons.inventory2Rounded,
       child: Row(
         children: [
           SizedBox(
@@ -666,7 +664,7 @@ class _PackageCard extends StatelessWidget {
                 TextButton.icon(
                   onPressed: () => context.go('/settings'),
                   style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 40)),
-                  icon: const Icon(Icons.tune_rounded, size: 18),
+                  icon: const Icon(AppIcons.tuneRounded, size: 18),
                   label: Text(context.l10n.changeLimit, style: TextStyle(fontWeight: FontWeight.w700)),
                 ),
               ],
@@ -697,7 +695,7 @@ class _GatewayCard extends StatelessWidget {
       onTap: () => context.go('/gateway'),
       child: Row(
         children: [
-          IconTile(icon: Icons.phonelink_ring_rounded, color: color, size: 48),
+          IconTile(icon: AppIcons.phonelinkRingRounded, color: color, size: 48),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
@@ -725,7 +723,7 @@ class _GatewayCard extends StatelessWidget {
               ],
             ),
           ),
-          const Icon(Icons.chevron_right_rounded, color: AppColors.textSubtle),
+          const Icon(AppIcons.chevronRightRounded, color: AppColors.textSubtle),
         ],
       ),
     );

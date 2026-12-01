@@ -20,21 +20,16 @@ class SmsSendResult {
   /// The user-facing failure reason for this code, or null when [ok].
   FailReason? get failReason => ok ? null : failReasonForCode(code);
 
-  /// Native code → FailReason. On prepaid Pakistani SIMs the carrier
-  /// reports "generic failure" when there is no balance / no SMS package,
-  /// and the platform rate-limit error likewise means the SIM cannot send
-  /// right now — both surface as [FailReason.lowBalance], whose label
-  /// tells the user to check the SIM balance/package.
-  static FailReason failReasonForCode(String code) => switch (code) {
-    'genericFailure' => FailReason.lowBalance,
-    'limitExceeded' => FailReason.lowBalance,
-    'noService' => FailReason.networkBusy,
-    'radioOff' => FailReason.networkBusy,
+  /// Native code → FailReason: each names what the phone really reported.
+  static FailReason failReasonForCode(String code) => switch (code.split(':').first) {
+    // The operator refused the message — on prepaid SIMs this is most
+    // often an empty balance or no SMS package.
+    'genericFailure' || 'networkReject' => FailReason.carrierRejected,
+    'limitExceeded' => FailReason.deviceLimit,
+    'noService' => FailReason.noService,
+    'radioOff' => FailReason.radioOff,
     'nullPdu' => FailReason.notExist,
     'timeout' => FailReason.timeout,
-    // These two used to fall through to networkBusy, which sent the
-    // user chasing a network problem when the real cause was on the
-    // gateway phone itself (permission revoked / chosen SIM missing).
     'noPermission' => FailReason.noPermission,
     'noSim' => FailReason.noSim,
     _ => FailReason.networkBusy,

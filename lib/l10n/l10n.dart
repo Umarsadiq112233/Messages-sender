@@ -138,6 +138,10 @@ extension AppLocalizationsX on AppLocalizations {
     FailReason.noPermission => failNoPermission,
     FailReason.noSim => failNoSim,
     FailReason.limitReached => failLimitReached,
+    FailReason.radioOff => failRadioOff,
+    FailReason.noService => failNoService,
+    FailReason.carrierRejected => failCarrierRejected,
+    FailReason.deviceLimit => failDeviceLimit,
   };
 
   String audience(Audience a) => switch (a.kind) {

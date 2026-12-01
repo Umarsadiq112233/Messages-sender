@@ -653,6 +653,56 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get homeGatewayConnected => 'Gateway Connected';
+
+  @override
+  String homeHi(String name) {
+    return 'Hi, $name';
+  }
+
+  @override
+  String get homeOfflineBanner =>
+      'Gateway is offline —\nmessages will stay in queue';
+
+  @override
+  String get homeOpenGateway => 'Open Gateway';
+
+  @override
+  String get homeSentToday => 'Sent Today';
+
+  @override
+  String get homeRemainingToday => 'Remaining Today';
+
+  @override
+  String get homeFailedToday => 'Failed Today';
+
+  @override
+  String homeUsed(int used) {
+    return '$used% Used';
+  }
+
+  @override
+  String get homeLimitReached => 'Daily limit reached';
+
+  @override
+  String get homeContacts => 'Contacts';
+
+  @override
+  String get homeQueue => 'Queue';
+
+  @override
+  String get homeRecent => 'Recent activity';
+
+  @override
+  String get homeSeeAll => 'View all';
+
+  @override
+  String get homeEmptyTitle => 'No messages yet';
+
+  @override
+  String get homeEmptyMsg => 'Start sending your first SMS message.';
+
+  @override
   String get statTotalNumbers => 'Total Numbers';
 
   @override
@@ -1908,7 +1958,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get secSending => 'Sending';
 
   @override
-  String get secSendingSub => 'Message delay, test mode and sending SIM';
+  String get secSendingSub => 'Sender number and SIM';
 
   @override
   String get secAccountSub => 'Your profile and password';
@@ -2356,4 +2406,213 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rptMenu => 'Menu';
+
+  @override
+  String get failRadioOff => 'Airplane mode is on or the mobile radio is off';
+
+  @override
+  String get failNoService => 'No mobile signal';
+
+  @override
+  String get failCarrierRejected =>
+      'Rejected by the network — check the SIM balance / SMS package';
+
+  @override
+  String get failDeviceLimit =>
+      'The phone reached its SMS limit — try again later';
+
+  @override
+  String get setupTitle => 'Set up this phone';
+
+  @override
+  String get setupIntro => 'Three steps to send SMS from this phone.';
+
+  @override
+  String get setupLater => 'Not now';
+
+  @override
+  String get setupStepPermission => 'Allow SMS';
+
+  @override
+  String get setupAllow => 'Allow';
+
+  @override
+  String get setupAllowed => 'SMS permission allowed';
+
+  @override
+  String get setupStepSim => 'Choose the SIM';
+
+  @override
+  String get setupSimHint =>
+      'Pick the SIM that has the SMS package or balance.';
+
+  @override
+  String get setupNoSimList =>
+      'SIMs could not be listed. Allow the phone permission, otherwise the default SIM is used.';
+
+  @override
+  String setupStepNumber(int count, int max) {
+    return 'Sender number ($count/$max)';
+  }
+
+  @override
+  String get setupNewNumber => 'Add a new number';
+
+  @override
+  String get setupNumberLabel => 'Number of this SIM';
+
+  @override
+  String get setupPickSim => 'Choose a SIM first';
+
+  @override
+  String get setupConfirmTitle => 'Confirm the number';
+
+  @override
+  String setupConfirmMsg(String number, String sim) {
+    return 'Messages will be sent from $number ($sim). Is this number correct?';
+  }
+
+  @override
+  String get setupConfirmYes => 'Yes, save';
+
+  @override
+  String setupLimit(int max) {
+    return 'An account can have only $max numbers. Delete one to add another.';
+  }
+
+  @override
+  String get setupConnect => 'Save and connect';
+
+  @override
+  String get setupConnectFailed =>
+      'Could not connect. Check the SMS permission and try again.';
+
+  @override
+  String setupDoneMsg(String device, String sim, String number) {
+    return '$device\n$sim\n$number\n\nMessages are now sent from this number.';
+  }
+
+  @override
+  String get setupDoneButton => 'Done';
+
+  @override
+  String get setupDeleteTitle => 'Delete this number?';
+
+  @override
+  String setupDeleteMsg(String number) {
+    return '$number will be removed from the account. Old reports keep it.';
+  }
+
+  @override
+  String get senderTitle => 'Sender number';
+
+  @override
+  String get senderNotSet => 'No sender number set';
+
+  @override
+  String senderSaved(String numbers) {
+    return 'Saved numbers: $numbers';
+  }
+
+  @override
+  String get senderChange => 'Change SIM / number';
+
+  @override
+  String pendingUploads(int count) {
+    return '$count changes waiting for internet to upload';
+  }
+
+  @override
+  String get offlineData =>
+      'No internet — showing the data saved on this phone';
+
+  @override
+  String get databaseNotReady =>
+      'The database needs an update: run supabase/gateway_senders.sql.';
+
+  @override
+  String get instantSending => 'Messages are sent immediately, with no delay.';
+
+  @override
+  String get homeOverview => 'Here\'s your messaging overview';
+
+  @override
+  String get homeInQueue => 'In queue';
+
+  @override
+  String get homeProgress => 'Today\'s progress';
+
+  @override
+  String homeCompleted(int percent) {
+    return '$percent% completed';
+  }
+
+  @override
+  String get homeQuickActions => 'Quick actions';
+
+  @override
+  String homeLastActive(String time) {
+    return 'Last active · $time';
+  }
+
+  @override
+  String get selectAll => 'Select all';
+
+  @override
+  String get clearMessage => 'Clear';
+
+  @override
+  String selectContact(String name) {
+    return 'Select $name';
+  }
+
+  @override
+  String get connectNow => 'Connect';
+
+  @override
+  String get changeShort => 'Change';
+
+  @override
+  String get chooseShort => 'Choose';
+
+  @override
+  String get rptGraphs => 'Graphs';
+
+  @override
+  String get rptMessagesTab => 'Messages';
+
+  @override
+  String get rptDeliveryStatus => 'Delivery status';
+
+  @override
+  String get rptSuccess => 'Success';
+
+  @override
+  String get rptTrend => 'Messages over time';
+
+  @override
+  String get rptFailReasons => 'Why messages failed';
+
+  @override
+  String get rptOtherReason => 'Other';
+
+  @override
+  String get displayName => 'Display name';
+
+  @override
+  String get saveName => 'Save name';
+
+  @override
+  String nameSaved(String name) {
+    return 'Name updated: $name';
+  }
+
+  @override
+  String get nameNotSaved =>
+      'The name was not saved. Check the internet and try again.';
+
+  @override
+  String nameInvalid(int max) {
+    return 'Enter a name (up to $max characters)';
+  }
 }

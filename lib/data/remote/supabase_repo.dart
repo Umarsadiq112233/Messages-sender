@@ -1,5 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../local/outbox.dart';
 import '../models.dart';
 
 /// Everything the panel reads from / writes to Supabase.
@@ -55,66 +56,48 @@ class SupabaseRepo {
 
   Future<Map<String, dynamic>?> gateway() => db.from('gateway').select().eq('id', 1).maybeSingle();
 
-  // ───────────────────────── Contacts & groups ─────────────────────────
+  // ───────────────────────── Writes ─────────────────────────
 
-  Future<void> insertContacts(List<Contact> list) async {
-    for (var i = 0; i < list.length; i += 500) {
-      await db.from('contacts').insert(list.skip(i).take(500).map(contactToRow).toList());
+  /// Applies one queued change. Inserts are idempotent (a retry after a
+  /// lost reply never duplicates a row). A database that has not run the
+  /// latest migration rejects new columns / reasons; those are dropped or
+  /// mapped to older values so the message record still lands.
+  Future<void> apply(DbOp op) async {
+    try {
+      await _apply(op);
+    } on PostgrestException catch (e) {
+      final older = op.forOldSchema(e.code);
+      if (older == null) rethrow;
+      await _apply(older);
     }
   }
 
-  Future<void> updateContact(Contact c) => db.from('contacts').update(contactToRow(c)).eq('id', c.id);
-
-  Future<void> deleteContacts(List<String> ids) async {
-    for (var i = 0; i < ids.length; i += 200) {
-      await db.from('contacts').delete().inFilter('id', ids.skip(i).take(200).toList());
+  Future<void> _apply(DbOp op) async {
+    switch (op.kind) {
+      case DbOpKind.insert:
+        for (var i = 0; i < op.rows.length; i += 500) {
+          await db.from(op.table).upsert(op.rows.skip(i).take(500).toList(), ignoreDuplicates: true);
+        }
+      case DbOpKind.update:
+        await db.from(op.table).update(op.values).eq('id', op.id!);
+      case DbOpKind.delete:
+        for (var i = 0; i < op.ids.length; i += 200) {
+          await db.from(op.table).delete().inFilter('id', op.ids.skip(i).take(200).toList());
+        }
     }
   }
 
-  Future<void> insertGroup(Group g) => db.from('groups').insert(groupToRow(g));
-
-  Future<void> renameGroup(Group g) => db.from('groups').update({'name': g.name}).eq('id', g.id);
-
-  /// Contacts in the group become "no group" (FK on delete set null).
-  Future<void> deleteGroup(String id) => db.from('groups').delete().eq('id', id);
-
-  // ───────────────────────── Campaigns & queue ─────────────────────────
-
-  Future<void> insertCampaign(Campaign c) async {
-    await db.from('campaigns').insert(campaignToRow(c));
-    final rows = [for (final (i, l) in c.logs.indexed) logToRow(l, i)];
-    for (var i = 0; i < rows.length; i += 500) {
-      await db.from('delivery_logs').insert(rows.skip(i).take(500).toList());
+  /// This account's sender numbers; null when the table does not exist yet
+  /// (supabase/gateway_senders.sql has not been run).
+  Future<List<SenderNumber>?> senders() async {
+    try {
+      final rows = await db.from('sender_numbers').select().order('created_at', ascending: true);
+      return rows.map(SenderNumber.fromRow).toList();
+    } on PostgrestException catch (e) {
+      if (e.code == 'PGRST205' || e.code == '42P01') return null;
+      rethrow;
     }
   }
-
-  Future<void> updateCampaign(Campaign c) => db
-      .from('campaigns')
-      .update({
-        'state': c.state.name,
-        'pause_reason': c.pauseReason?.name,
-        'finished_at': c.finishedAt?.toUtc().toIso8601String(),
-      })
-      .eq('id', c.id);
-
-  Future<void> updateLog(DeliveryLog l) => db
-      .from('delivery_logs')
-      .update({
-        'status': l.status == DeliveryStatus.sending ? 'pending' : l.status.name,
-        'reason': l.reason?.name,
-        'sent_at': l.time?.toUtc().toIso8601String(),
-        'gateway_device': l.gatewayDevice,
-        'sim_slot': l.simSlot,
-        'sender_number': l.senderNumber,
-      })
-      .eq('id', l.id);
-
-  /// Marks every unfinished log of a stopped campaign as failed/stopped.
-  Future<void> stopLogs(String campaignId, DateTime at) => db
-      .from('delivery_logs')
-      .update({'status': 'failed', 'reason': FailReason.stopped.name, 'sent_at': at.toUtc().toIso8601String()})
-      .eq('campaign_id', campaignId)
-      .inFilter('status', ['pending', 'sending']);
 
   // ─────────────────── Gateway phone (the sending side) ───────────────────
 
@@ -140,15 +123,18 @@ class SupabaseRepo {
     return row == null ? null : _enum(CampaignState.values, row['state']);
   }
 
-  /// True while the campaign still has logs waiting or in flight.
-  Future<bool> hasUnfinishedLogs(String campaignId) async {
-    final rows = await db
+  /// True once every message of the campaign has a final result. A campaign
+  /// whose messages have not arrived yet is never reported as finished.
+  Future<bool> allLogsFinished(String campaignId) async {
+    final open = await db
         .from('delivery_logs')
         .select('id')
         .eq('campaign_id', campaignId)
         .inFilter('status', ['pending', 'sending'])
         .limit(1);
-    return rows.isNotEmpty;
+    if (open.isNotEmpty) return false;
+    final any = await db.from('delivery_logs').select('id').eq('campaign_id', campaignId).limit(1);
+    return any.isNotEmpty;
   }
 
   /// Claims a log for sending, atomically: the update only lands
@@ -192,25 +178,21 @@ class SupabaseRepo {
     return total;
   }
 
-  /// Logs left `sending` by a gateway that died mid-send become pending
-  /// again (only for campaigns that are still running).
-  Future<void> resetStaleSending() async {
+  /// Logs left `sending` by a gateway that died mid-send. The SMS may
+  /// already have gone out, so they are marked unconfirmed — never re-sent.
+  Future<void> closeInterruptedSends() async {
     final rows = await db.from('campaigns').select('id').eq('state', 'running');
     if (rows.isEmpty) return;
     await db
         .from('delivery_logs')
-        .update({'status': 'pending'})
+        .update({'status': 'unconfirmed', 'reason': null, 'sent_at': DateTime.now().toUtc().toIso8601String()})
         .inFilter('campaign_id', [for (final r in rows) r['id'] as String])
         .eq('status', 'sending');
   }
 
   Future<void> completeCampaign(String campaignId) => db
       .from('campaigns')
-      .update({
-        'state': 'completed',
-        'pause_reason': null,
-        'finished_at': DateTime.now().toUtc().toIso8601String(),
-      })
+      .update({'state': 'completed', 'pause_reason': null, 'finished_at': DateTime.now().toUtc().toIso8601String()})
       .eq('id', campaignId)
       .eq('state', 'running');
 
@@ -228,6 +210,9 @@ class SupabaseRepo {
     DisconnectReason? disconnectReason,
     String? ownerId,
     bool clearOwner = false,
+    String? deviceId,
+    String? simNumber,
+    bool releaseNumber = false,
   }) async {
     final values = <String, dynamic>{
       'connected': connected,
@@ -242,6 +227,13 @@ class SupabaseRepo {
       // on the row; a disconnect by the owner clears it.
       if (ownerId != null) 'owner_id': ownerId,
       if (clearOwner) 'owner_id': null,
+      // Which phone is the gateway, and the number it sends from. Kept
+      // when the connection is merely lost, so another phone never takes
+      // over by itself.
+      if (deviceId != null) 'device_id': deviceId,
+      if (simNumber != null) 'sim_number': simNumber,
+      // Disconnected on purpose: no number stays behind.
+      if (releaseNumber) ...releasedNumber,
     };
     try {
       await db.from('gateway').update(values).eq('id', 1);
@@ -249,51 +241,27 @@ class SupabaseRepo {
       // A database that hasn't run the owner migration yet would
       // reject the whole heartbeat — retry without the token so
       // liveness still lands exactly as before.
-      values.remove('owner_id');
+      values
+        ..remove('owner_id')
+        ..remove('device_id');
       await db.from('gateway').update(values).eq('id', 1);
     }
   }
 
-  // ───────────────────────── Activity, settings, gateway ─────────────────────────
+  /// The gateway row without a sending number or phone.
+  static const releasedNumber = <String, dynamic>{'sim_number': '', 'operator': '', 'device_id': null};
 
-  Future<void> insertActivity(Activity a) => db.from('activities').insert({
-    'event': a.event.name,
-    'args': a.args,
-    'created_at': a.time.toUtc().toIso8601String(),
-  });
-
-  Future<void> saveSettings(AppSettings s) async {
-    final values = <String, dynamic>{
-      'daily_limit': s.dailyLimit,
-      'package_remaining': s.packageRemaining,
-      'delay_seconds': s.delaySeconds,
-      'test_mode': s.testMode,
-      'sim_slot': s.simSlot,
-      'updated_at': DateTime.now().toUtc().toIso8601String(),
-    };
+  /// False once [number] has been deleted from the account. True when that
+  /// cannot be known (database without the sender table).
+  Future<bool> senderExists(String number) async {
     try {
-      await db.from('app_settings').update(values).eq('id', 1);
-    } catch (_) {
-      // A database that hasn't run the sim_slot migration yet would
-      // reject the whole update — retry without sim_slot so the other
-      // settings still save exactly as before.
-      values.remove('sim_slot');
-      await db.from('app_settings').update(values).eq('id', 1);
+      final rows = await db.from('sender_numbers').select('id').eq('number', number).limit(1);
+      return rows.isNotEmpty;
+    } on PostgrestException catch (e) {
+      if (e.code == 'PGRST205' || e.code == '42P01') return true;
+      rethrow;
     }
   }
-
-  Future<void> saveGateway(GatewayInfo g) => db
-      .from('gateway')
-      .update({
-        'connected': g.connected,
-        'signal': g.signal,
-        'battery': g.battery,
-        'charging': g.charging,
-        'last_seen': g.lastSeen.toUtc().toIso8601String(),
-        'pair_code': g.pairCode,
-        'disconnect_reason': g.disconnectReason?.name,
-      })
-      .eq('id', 1);
 
   // ───────────────────────── Row mapping ─────────────────────────
 
@@ -347,6 +315,7 @@ class SupabaseRepo {
     gatewayDevice: r['gateway_device'] as String?,
     simSlot: (r['sim_slot'] as num?)?.toInt(),
     senderNumber: r['sender_number'] as String?,
+    errorCode: r['error_code'] as String?,
   );
 
   static Map<String, dynamic> logToRow(DeliveryLog l, int position) => {
@@ -362,6 +331,7 @@ class SupabaseRepo {
     'gateway_device': l.gatewayDevice,
     'sim_slot': l.simSlot,
     'sender_number': l.senderNumber,
+    'error_code': l.errorCode,
   };
 
   static Campaign campaignFromRow(Map<String, dynamic> r, List<DeliveryLog> logs) {
@@ -394,6 +364,52 @@ class SupabaseRepo {
     'pause_reason': c.pauseReason?.name,
     'created_at': c.createdAt.toUtc().toIso8601String(),
     'finished_at': c.finishedAt?.toUtc().toIso8601String(),
+  };
+
+  static Map<String, dynamic> logResult(DeliveryLog l) => {
+    'status': l.status.name,
+    'reason': l.reason?.name,
+    'sent_at': l.time?.toUtc().toIso8601String(),
+    'gateway_device': l.gatewayDevice,
+    'sim_slot': l.simSlot,
+    'sender_number': l.senderNumber,
+    'error_code': l.errorCode,
+  };
+
+  static Map<String, dynamic> campaignStateRow(Campaign c) => {
+    'state': c.state.name,
+    'pause_reason': c.pauseReason?.name,
+    'finished_at': c.finishedAt?.toUtc().toIso8601String(),
+  };
+
+  static Map<String, dynamic> activityToRow(Activity a, String id) => {
+    'id': id,
+    'event': a.event.name,
+    'args': a.args,
+    'created_at': a.time.toUtc().toIso8601String(),
+  };
+
+  static Map<String, dynamic> settingsToRow(AppSettings s) => {
+    'daily_limit': s.dailyLimit,
+    'package_remaining': s.packageRemaining,
+    'delay_seconds': s.delaySeconds,
+    'test_mode': s.testMode,
+    'sim_slot': s.simSlot,
+    'updated_at': DateTime.now().toUtc().toIso8601String(),
+  };
+
+  static Map<String, dynamic> gatewayToRow(GatewayInfo g) => {
+    'connected': g.connected,
+    'device_name': g.deviceName,
+    'model': g.model,
+    'sim_number': g.simNumber,
+    'operator': g.operator,
+    'signal': g.signal,
+    'battery': g.battery,
+    'charging': g.charging,
+    'last_seen': g.lastSeen.toUtc().toIso8601String(),
+    'pair_code': g.pairCode,
+    'disconnect_reason': g.disconnectReason?.name,
   };
 
   static Activity? activityFromRow(Map<String, dynamic> r) {

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
+import '../../core/theme/app_icons.dart';
 import '../../core/motion/motion.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text.dart';
@@ -102,7 +103,7 @@ class _LanguageTileState extends State<_LanguageTile> {
                   ),
                   child: sel
                       ? const Icon(
-                          Icons.check_rounded,
+                          AppIcons.checkRounded,
                           size: 15,
                           color: Colors.white,
                         ).animate().scaleXY(begin: .2, end: 1, curve: Curves.elasticOut, duration: 600.ms)
@@ -155,7 +156,7 @@ Future<void> showLanguagePicker(BuildContext context) {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          ModalHeader(title: ctx.l10n.language, subtitle: ctx.l10n.languageSub, icon: Icons.translate_rounded),
+          ModalHeader(title: ctx.l10n.language, subtitle: ctx.l10n.languageSub, icon: AppIcons.translateRounded),
           const SizedBox(height: 18),
           LanguagePicker(onPicked: () => Navigator.of(ctx).maybePop()),
         ],
@@ -191,14 +192,14 @@ class LanguageButton extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.translate_rounded, size: 19, color: fg),
+                  Icon(AppIcons.translateRounded, size: 19, color: fg),
                   const SizedBox(width: 8),
                   Text(
                     lang.nativeName,
                     style: TextStyle(color: fg, fontWeight: FontWeight.w700, fontSize: 14.5),
                   ),
                   const SizedBox(width: 2),
-                  Icon(Icons.keyboard_arrow_down_rounded, size: 20, color: fg),
+                  Icon(AppIcons.keyboardArrowDownRounded, size: 20, color: fg),
                 ],
               ),
             ),

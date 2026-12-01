@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../theme/app_icons.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text.dart';
 import '../../l10n/l10n.dart';
@@ -158,7 +159,7 @@ class AppDropdown<T> extends StatelessWidget {
       borderRadius: BorderRadius.circular(14),
       dropdownColor: Colors.white,
       menuMaxHeight: 360,
-      icon: const Icon(Icons.keyboard_arrow_down_rounded, color: AppColors.textMuted),
+      icon: const Icon(AppIcons.keyboardArrowDownRounded, color: AppColors.textMuted),
       style: const TextStyle(fontSize: 16, color: AppColors.text),
       hint: hint == null ? null : Text(hint!, style: const TextStyle(color: AppColors.textSubtle)),
       decoration: InputDecoration(prefixIcon: icon == null ? null : Icon(icon, size: 20)),
@@ -191,12 +192,12 @@ class SearchField extends StatelessWidget {
         textInputAction: TextInputAction.search,
         decoration: InputDecoration(
           hintText: hint ?? context.l10n.searchHint,
-          prefixIcon: const Icon(Icons.search_rounded, size: 22),
+          prefixIcon: const Icon(AppIcons.searchRounded, size: 22),
           suffixIcon: v.text.isEmpty
               ? null
               : IconButton(
                   tooltip: context.l10n.clear,
-                  icon: const Icon(Icons.close_rounded, size: 20),
+                  icon: const Icon(AppIcons.closeRounded, size: 20),
                   onPressed: () {
                     controller.clear();
                     onChanged('');
@@ -259,7 +260,7 @@ class NumberStepper extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          btn(Icons.remove_rounded, value - step, context.l10n.decrease),
+          btn(AppIcons.removeRounded, value - step, context.l10n.decrease),
           SizedBox(
             width: 92,
             child: AnimatedSwitcher(
@@ -276,7 +277,7 @@ class NumberStepper extends StatelessWidget {
               ),
             ),
           ),
-          btn(Icons.add_rounded, value + step, context.l10n.increase),
+          btn(AppIcons.addRounded, value + step, context.l10n.increase),
         ],
       ),
     );

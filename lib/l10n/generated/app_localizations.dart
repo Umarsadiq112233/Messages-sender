@@ -1227,6 +1227,96 @@ abstract class AppLocalizations {
   /// **'{weekday}, {date} — panel ka poora haal ek nazar mein'**
   String dashSubtitle(String weekday, String date);
 
+  /// No description provided for @homeGatewayConnected.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Gateway Connected'**
+  String get homeGatewayConnected;
+
+  /// No description provided for @homeHi.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Hi, {name}'**
+  String homeHi(String name);
+
+  /// No description provided for @homeOfflineBanner.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Gateway offline hai —\nmessages queue mein rahenge'**
+  String get homeOfflineBanner;
+
+  /// No description provided for @homeOpenGateway.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Gateway kholein'**
+  String get homeOpenGateway;
+
+  /// No description provided for @homeSentToday.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Aaj bheje'**
+  String get homeSentToday;
+
+  /// No description provided for @homeRemainingToday.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Aaj baqi'**
+  String get homeRemainingToday;
+
+  /// No description provided for @homeFailedToday.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Aaj failed'**
+  String get homeFailedToday;
+
+  /// No description provided for @homeUsed.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'{used}% istemal'**
+  String homeUsed(int used);
+
+  /// No description provided for @homeLimitReached.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Roz ki limit poori ho gayi'**
+  String get homeLimitReached;
+
+  /// No description provided for @homeContacts.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Contacts'**
+  String get homeContacts;
+
+  /// No description provided for @homeQueue.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Queue'**
+  String get homeQueue;
+
+  /// No description provided for @homeRecent.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Recent activity'**
+  String get homeRecent;
+
+  /// No description provided for @homeSeeAll.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'View all'**
+  String get homeSeeAll;
+
+  /// No description provided for @homeEmptyTitle.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Abhi koi message nahi'**
+  String get homeEmptyTitle;
+
+  /// No description provided for @homeEmptyMsg.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Apna pehla SMS message bhejein.'**
+  String get homeEmptyMsg;
+
   /// No description provided for @statTotalNumbers.
   ///
   /// In ur_Latn, this message translates to:
@@ -3348,7 +3438,7 @@ abstract class AppLocalizations {
   /// No description provided for @secSendingSub.
   ///
   /// In ur_Latn, this message translates to:
-  /// **'Message ka waqfa, test mode aur bhejne wali SIM'**
+  /// **'Bhejne wala number aur SIM'**
   String get secSendingSub;
 
   /// No description provided for @secAccountSub.
@@ -4142,6 +4232,360 @@ abstract class AppLocalizations {
   /// In ur_Latn, this message translates to:
   /// **'Menu'**
   String get rptMenu;
+
+  /// No description provided for @failRadioOff.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Airplane mode on hai ya mobile radio band hai'**
+  String get failRadioOff;
+
+  /// No description provided for @failNoService.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Mobile signal nahi tha'**
+  String get failNoService;
+
+  /// No description provided for @failCarrierRejected.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Network ne reject kiya — SIM ka balance / SMS package check karein'**
+  String get failCarrierRejected;
+
+  /// No description provided for @failDeviceLimit.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Phone ki SMS limit poori ho gayi — kuch der baad bhejein'**
+  String get failDeviceLimit;
+
+  /// No description provided for @setupTitle.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Phone setup'**
+  String get setupTitle;
+
+  /// No description provided for @setupIntro.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Is phone se SMS bhejne ke liye 3 aasan steps.'**
+  String get setupIntro;
+
+  /// No description provided for @setupLater.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Baad mein'**
+  String get setupLater;
+
+  /// No description provided for @setupStepPermission.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'SMS ki ijazat'**
+  String get setupStepPermission;
+
+  /// No description provided for @setupAllow.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Ijazat dein'**
+  String get setupAllow;
+
+  /// No description provided for @setupAllowed.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'SMS ki ijazat mil gayi'**
+  String get setupAllowed;
+
+  /// No description provided for @setupStepSim.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'SIM chunein'**
+  String get setupStepSim;
+
+  /// No description provided for @setupSimHint.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Wo SIM chunein jis mein SMS package ya balance hai.'**
+  String get setupSimHint;
+
+  /// No description provided for @setupNoSimList.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'SIM list nahi mili. Phone permission dein, warna default SIM use hogi.'**
+  String get setupNoSimList;
+
+  /// No description provided for @setupStepNumber.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Sender number ({count}/{max})'**
+  String setupStepNumber(int count, int max);
+
+  /// No description provided for @setupNewNumber.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Naya number add karein'**
+  String get setupNewNumber;
+
+  /// No description provided for @setupNumberLabel.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Is SIM ka number'**
+  String get setupNumberLabel;
+
+  /// No description provided for @setupPickSim.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Pehle SIM chunein'**
+  String get setupPickSim;
+
+  /// No description provided for @setupConfirmTitle.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Number confirm karein'**
+  String get setupConfirmTitle;
+
+  /// No description provided for @setupConfirmMsg.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Messages {number} ({sim}) se jayenge. Kya yeh number sahi hai?'**
+  String setupConfirmMsg(String number, String sim);
+
+  /// No description provided for @setupConfirmYes.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Haan, save karein'**
+  String get setupConfirmYes;
+
+  /// No description provided for @setupLimit.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Ek account par sirf {max} numbers. Naya add karne ke liye ek delete karein.'**
+  String setupLimit(int max);
+
+  /// No description provided for @setupConnect.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Save aur connect karein'**
+  String get setupConnect;
+
+  /// No description provided for @setupConnectFailed.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Connect nahi ho saka. SMS ki ijazat check karein aur dobara koshish karein.'**
+  String get setupConnectFailed;
+
+  /// No description provided for @setupDoneMsg.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'{device}\n{sim}\n{number}\n\nAb se messages isi number se jayenge.'**
+  String setupDoneMsg(String device, String sim, String number);
+
+  /// No description provided for @setupDoneButton.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Theek hai'**
+  String get setupDoneButton;
+
+  /// No description provided for @setupDeleteTitle.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Number delete karein?'**
+  String get setupDeleteTitle;
+
+  /// No description provided for @setupDeleteMsg.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'{number} account se hat jayega. Purane reports mein rahega.'**
+  String setupDeleteMsg(String number);
+
+  /// No description provided for @senderTitle.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Sender number'**
+  String get senderTitle;
+
+  /// No description provided for @senderNotSet.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Sender number set nahi'**
+  String get senderNotSet;
+
+  /// No description provided for @senderSaved.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Saved numbers: {numbers}'**
+  String senderSaved(String numbers);
+
+  /// No description provided for @senderChange.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'SIM / number badlein'**
+  String get senderChange;
+
+  /// No description provided for @pendingUploads.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'{count} changes internet ka intezar kar rahi hain'**
+  String pendingUploads(int count);
+
+  /// No description provided for @offlineData.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Internet nahi — phone ka saved data dikh raha hai'**
+  String get offlineData;
+
+  /// No description provided for @databaseNotReady.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Database update baqi hai: supabase/gateway_senders.sql chalayein.'**
+  String get databaseNotReady;
+
+  /// No description provided for @instantSending.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Message foran bheja jata hai, koi delay nahi.'**
+  String get instantSending;
+
+  /// No description provided for @homeOverview.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Here\'s your messaging overview'**
+  String get homeOverview;
+
+  /// No description provided for @homeInQueue.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'In queue'**
+  String get homeInQueue;
+
+  /// No description provided for @homeProgress.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Today\'s progress'**
+  String get homeProgress;
+
+  /// No description provided for @homeCompleted.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'{percent}% completed'**
+  String homeCompleted(int percent);
+
+  /// No description provided for @homeQuickActions.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Quick actions'**
+  String get homeQuickActions;
+
+  /// No description provided for @homeLastActive.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Last active · {time}'**
+  String homeLastActive(String time);
+
+  /// No description provided for @selectAll.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Sab chunein'**
+  String get selectAll;
+
+  /// No description provided for @clearMessage.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Saaf karein'**
+  String get clearMessage;
+
+  /// No description provided for @selectContact.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'{name} ko chunein'**
+  String selectContact(String name);
+
+  /// No description provided for @connectNow.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Connect karein'**
+  String get connectNow;
+
+  /// No description provided for @changeShort.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Badlein'**
+  String get changeShort;
+
+  /// No description provided for @chooseShort.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Chunein'**
+  String get chooseShort;
+
+  /// No description provided for @rptGraphs.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Graphs'**
+  String get rptGraphs;
+
+  /// No description provided for @rptMessagesTab.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Messages'**
+  String get rptMessagesTab;
+
+  /// No description provided for @rptDeliveryStatus.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Delivery status'**
+  String get rptDeliveryStatus;
+
+  /// No description provided for @rptSuccess.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Kamyab'**
+  String get rptSuccess;
+
+  /// No description provided for @rptTrend.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Waqt ke saath messages'**
+  String get rptTrend;
+
+  /// No description provided for @rptFailReasons.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Fail hone ki wajah'**
+  String get rptFailReasons;
+
+  /// No description provided for @rptOtherReason.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Doosri wajah'**
+  String get rptOtherReason;
+
+  /// No description provided for @displayName.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Display name'**
+  String get displayName;
+
+  /// No description provided for @saveName.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Naam save karein'**
+  String get saveName;
+
+  /// No description provided for @nameSaved.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Naam badal gaya: {name}'**
+  String nameSaved(String name);
+
+  /// No description provided for @nameNotSaved.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Naam save nahi hua. Internet check karke dobara koshish karein.'**
+  String get nameNotSaved;
+
+  /// No description provided for @nameInvalid.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Naam likhein (zyada se zyada {max} huroof)'**
+  String nameInvalid(int max);
 }
 
 class _AppLocalizationsDelegate

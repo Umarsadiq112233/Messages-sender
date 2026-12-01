@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/theme/app_icons.dart';
 import '../../core/layout/responsive.dart';
 import '../../core/motion/motion.dart';
 import '../../core/theme/app_colors.dart';
@@ -81,12 +82,12 @@ class _AddNumberScreenState extends State<AddNumberScreen> {
     final formCard = SectionCard(
       title: context.l10n.numberInfo,
       subtitle: context.l10n.onlyMobileRequired,
-      icon: Icons.person_add_alt_1_rounded,
+      icon: AppIcons.personAddAlt1Rounded,
       trailing: _addedHere > 0
           ? Pill(
               label: context.l10n.addedHere(_addedHere),
               color: AppColors.success,
-              icon: Icons.check_rounded,
+              icon: AppIcons.checkRounded,
             ).animate(key: ValueKey(_addedHere)).scaleXY(begin: .5, end: 1, curve: Curves.elasticOut, duration: 700.ms)
           : null,
       child: Column(
@@ -108,7 +109,7 @@ class _AddNumberScreenState extends State<AddNumberScreen> {
                 Flexible(
                   child: AppButton(
                     label: context.l10n.saveAndAddAnother,
-                    icon: Icons.add_rounded,
+                    icon: AppIcons.addRounded,
                     variant: AppButtonVariant.outline,
                     onPressed: _saving || !canSave ? null : () => _save(addAnother: true),
                   ),
@@ -116,7 +117,7 @@ class _AddNumberScreenState extends State<AddNumberScreen> {
                 const SizedBox(width: 12),
                 AppButton(
                   label: context.l10n.save,
-                  icon: Icons.check_rounded,
+                  icon: AppIcons.checkRounded,
                   loading: _saving,
                   onPressed: canSave ? () => _save(addAnother: false) : null,
                 ),
@@ -164,7 +165,7 @@ class _AddNumberScreenState extends State<AddNumberScreen> {
               ),
               AppButton(
                 label: context.l10n.save,
-                icon: Icons.check_rounded,
+                icon: AppIcons.checkRounded,
                 size: AppButtonSize.lg,
                 expand: true,
                 loading: _saving,
@@ -207,7 +208,7 @@ class _TipsCard extends StatelessWidget {
     final tips = [context.l10n.tip1, context.l10n.tip2, context.l10n.tip3];
     return SectionCard(
       title: context.l10n.tips,
-      icon: Icons.lightbulb_outline_rounded,
+      icon: AppIcons.lightbulbOutlineRounded,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -219,7 +220,7 @@ class _TipsCard extends StatelessWidget {
                 children: [
                   const Padding(
                     padding: EdgeInsets.only(top: 3),
-                    child: Icon(Icons.check_circle_rounded, color: AppColors.success, size: 18),
+                    child: Icon(AppIcons.checkCircleRounded, color: AppColors.success, size: 18),
                   ),
                   const SizedBox(width: 10),
                   Expanded(child: Text(t, style: AppText.body.copyWith(fontSize: 15))),
@@ -235,7 +236,7 @@ class _TipsCard extends StatelessWidget {
             padding: const EdgeInsets.all(14),
             child: Row(
               children: [
-                IconTile(icon: Icons.upload_file_rounded, color: AppColors.primary, size: 42),
+                IconTile(icon: AppIcons.uploadFileRounded, color: AppColors.primary, size: 42),
                 SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -246,7 +247,7 @@ class _TipsCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                Icon(Icons.arrow_forward_rounded, color: AppColors.primary),
+                Icon(AppIcons.arrowForwardRounded, color: AppColors.primary),
               ],
             ),
           ),

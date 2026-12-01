@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
+import '../../core/theme/app_icons.dart';
 import '../../core/layout/responsive.dart';
 import '../../core/motion/motion.dart';
 import '../../core/theme/app_colors.dart';
@@ -12,14 +13,15 @@ import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_dialogs.dart';
 import '../../core/widgets/app_toast.dart';
+import '../../core/widgets/badges.dart';
 import '../../core/widgets/brand.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/form_fields.dart';
 import '../../data/app_store.dart';
 import '../../data/models.dart';
-import '../../data/remote/sender_identity.dart';
 import '../../data/remote/sms_channel.dart';
 import '../../l10n/l10n.dart';
+import 'gateway_setup.dart';
 
 /// Screen 12 — Gateway / Device (the Android phone + SIM that sends SMS).
 class GatewayScreen extends StatefulWidget {
@@ -37,6 +39,11 @@ class _GatewayScreenState extends State<GatewayScreen> {
     // be connected from the mobile app on the phone itself. The
     // controls are hidden on web; this is the belt-and-braces guard.
     if (kIsWeb) return;
+    // First connect: choose the SIM and sender number, then connect.
+    if (SmsChannel.isSupported && context.readStore.isLive && context.readStore.activeSender == null) {
+      await showGatewaySetup(context);
+      return;
+    }
     setState(() => _connecting = true);
     final ok = await context.readStore.connectGateway();
     if (!mounted) return;
@@ -56,7 +63,7 @@ class _GatewayScreenState extends State<GatewayScreen> {
       title: context.l10n.gwDisconnectTitle,
       message: context.l10n.gwDisconnectMsg,
       confirmLabel: context.l10n.gwDisconnectConfirm,
-      icon: Icons.link_off_rounded,
+      icon: AppIcons.linkOffRounded,
     );
     if (!ok || !mounted) return;
     context.readStore.disconnectGateway(reason: DisconnectReason.byUser);
@@ -83,7 +90,7 @@ class _GatewayScreenState extends State<GatewayScreen> {
     const test = _TestCard();
     final note = InfoBanner(
       tone: BannerTone.warning,
-      icon: Icons.battery_charging_full_rounded,
+      icon: AppIcons.batteryChargingFullRounded,
       title: context.l10n.important,
       message: context.l10n.keepPhoneOn,
     );
@@ -96,10 +103,14 @@ class _GatewayScreenState extends State<GatewayScreen> {
           const SizedBox(height: 16),
           status.enter(context, index: 1),
           const SizedBox(height: 14),
-          const _SimCard().enter(context, index: 2),
+          const _SenderCard().enter(context, index: 2),
           const SizedBox(height: 14),
-          if (SmsChannel.isSupported) ...[
-            _SenderNumberCard(key: ValueKey('sender-${store.settings.simSlot}'), simSlot: store.settings.simSlot).enter(context, index: 3),
+          if (store.pendingUploads > 0) ...[
+            InfoBanner(message: context.l10n.pendingUploads(store.pendingUploads)),
+            const SizedBox(height: 14),
+          ],
+          if (!store.databaseReady) ...[
+            InfoBanner(tone: BannerTone.danger, message: context.l10n.databaseNotReady),
             const SizedBox(height: 14),
           ],
           if (!store.gatewayOnline) ...[guide.enter(context, index: 3), const SizedBox(height: 14)],
@@ -124,21 +135,13 @@ class _GatewayScreenState extends State<GatewayScreen> {
             children: [
               status.enter(context, index: 1),
               const SizedBox(height: 22),
-              const _SimCard().enter(context, index: 2),
+              const _SenderCard().enter(context, index: 2),
               const SizedBox(height: 22),
-              if (SmsChannel.isSupported) ...[
-                _SenderNumberCard(key: ValueKey('sender-d-${store.settings.simSlot}'), simSlot: store.settings.simSlot)
-                    .enter(context, index: 3),
-                const SizedBox(height: 22),
-              ],
               if (!store.gatewayOnline) ...[guide.enter(context, index: 3), const SizedBox(height: 22)],
               test.enter(context, index: 3),
             ],
           ),
-          end: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [note.enter(context, index: 3)],
-          ),
+          end: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [note.enter(context, index: 3)]),
         ),
       ],
     );
@@ -212,7 +215,7 @@ class _StatusCard extends StatelessWidget {
                 height: mobile ? 64 : 76,
                 decoration: BoxDecoration(color: Colors.white.withValues(alpha: .18), shape: BoxShape.circle),
                 child: Icon(
-                  connecting ? Icons.sync_rounded : (on ? Icons.phonelink_ring_rounded : Icons.phonelink_erase_rounded),
+                  connecting ? AppIcons.syncRounded : (on ? AppIcons.phonelinkRingRounded : AppIcons.phonelinkEraseRounded),
                   color: Colors.white,
                   size: mobile ? 32 : 38,
                 ),
@@ -260,7 +263,12 @@ class _StatusCard extends StatelessWidget {
       alignment: mobile ? WrapAlignment.center : WrapAlignment.start,
       children: [
         _GlassStat(
-          icon: Icons.sim_card_rounded,
+          icon: AppIcons.phoneRounded,
+          label: context.l10n.senderLabel,
+          value: g.simNumber.isNotEmpty ? Phone.format(g.simNumber) : '—',
+        ),
+        _GlassStat(
+          icon: AppIcons.simCardRounded,
           label: context.l10n.sim,
           value: g.operator.isNotEmpty ? g.operator : '—',
         ),
@@ -270,7 +278,7 @@ class _StatusCard extends StatelessWidget {
           value: on ? '${g.battery}%${g.charging ? context.l10n.charging : ''}' : '—',
         ),
         _GlassStat(
-          icon: Icons.update_rounded,
+          icon: AppIcons.updateRounded,
           label: context.l10n.lastSeen,
           value: on ? context.l10n.agoNow : context.l10n.ago(g.lastSeen),
         ),
@@ -280,101 +288,101 @@ class _StatusCard extends StatelessWidget {
     return _LiveBorder(
       active: on,
       child: ClipRRect(
-      borderRadius: BorderRadius.circular(22),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 600),
-        decoration: BoxDecoration(gradient: gradient),
-        child: Stack(
-          children: [
-            PositionedDirectional(
-              end: -60,
-              top: -60,
-              child: Container(
-                width: 220,
-                height: 220,
-                decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: .06)),
+        borderRadius: BorderRadius.circular(22),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 600),
+          decoration: BoxDecoration(gradient: gradient),
+          child: Stack(
+            children: [
+              PositionedDirectional(
+                end: -60,
+                top: -60,
+                child: Container(
+                  width: 220,
+                  height: 220,
+                  decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: .06)),
+                ),
               ),
-            ),
-            Padding(
-              padding: EdgeInsets.all(mobile ? 22 : 28),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (mobile) ...[
-                    Center(child: pulse),
-                    const SizedBox(height: 10),
-                    title,
-                  ] else
-                    Row(
-                      children: [
-                        pulse,
-                        const SizedBox(width: 20),
-                        Expanded(child: title),
-                      ],
-                    ),
-                  const SizedBox(height: 22),
-                  stats,
-                  const SizedBox(height: 22),
-                  if (!canControl)
-                    // Web: read-only note instead of any connect control.
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: .12),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+              Padding(
+                padding: EdgeInsets.all(mobile ? 22 : 28),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (mobile) ...[
+                      Center(child: pulse),
+                      const SizedBox(height: 10),
+                      title,
+                    ] else
+                      Row(
                         children: [
-                          const Icon(Icons.info_outline_rounded, color: Colors.white70, size: 20),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              context.l10n.gwWebViewOnly,
-                              style: const TextStyle(color: Colors.white, fontSize: 14, height: 1.4),
-                            ),
-                          ),
+                          pulse,
+                          const SizedBox(width: 20),
+                          Expanded(child: title),
                         ],
                       ),
-                    )
-                  else if (on)
-                    Align(
-                      alignment: mobile ? Alignment.center : Alignment.centerLeft,
-                      child: TextButton.icon(
-                        onPressed: onDisconnect,
-                        style: TextButton.styleFrom(foregroundColor: Colors.white70, minimumSize: const Size(0, 44)),
-                        icon: const Icon(Icons.link_off_rounded, size: 18),
-                        label: Text(context.l10n.disconnect, style: TextStyle(fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 22),
+                    stats,
+                    const SizedBox(height: 22),
+                    if (!canControl)
+                      // Web: read-only note instead of any connect control.
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: .12),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Icon(AppIcons.infoOutlineRounded, color: Colors.white70, size: 20),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                context.l10n.gwWebViewOnly,
+                                style: const TextStyle(color: Colors.white, fontSize: 14, height: 1.4),
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                    else if (on)
+                      Align(
+                        alignment: mobile ? Alignment.center : Alignment.centerLeft,
+                        child: TextButton.icon(
+                          onPressed: onDisconnect,
+                          style: TextButton.styleFrom(foregroundColor: Colors.white70, minimumSize: const Size(0, 44)),
+                          icon: const Icon(AppIcons.linkOffRounded, size: 18),
+                          label: Text(context.l10n.disconnect, style: TextStyle(fontWeight: FontWeight.w700)),
+                        ),
+                      )
+                    else
+                      AppButton(
+                        label: connecting ? context.l10n.connecting : context.l10n.reconnect,
+                        icon: AppIcons.refreshRounded,
+                        variant: AppButtonVariant.white,
+                        size: AppButtonSize.lg,
+                        expand: mobile,
+                        loading: connecting,
+                        onPressed: onConnect,
                       ),
-                    )
-                  else
-                    AppButton(
-                      label: connecting ? context.l10n.connecting : context.l10n.reconnect,
-                      icon: Icons.refresh_rounded,
-                      variant: AppButtonVariant.white,
-                      size: AppButtonSize.lg,
-                      expand: mobile,
-                      loading: connecting,
-                      onPressed: onConnect,
-                    ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
-      ),
       ),
     );
   }
 
   /// Battery icon that matches the real charge level.
   IconData _batteryIcon(GatewayInfo g) {
-    if (g.charging) return Icons.battery_charging_full_rounded;
-    if (g.battery >= 90) return Icons.battery_full_rounded;
-    if (g.battery >= 60) return Icons.battery_5_bar_rounded;
-    if (g.battery >= 30) return Icons.battery_3_bar_rounded;
-    if (g.battery >= 10) return Icons.battery_1_bar_rounded;
-    return Icons.battery_alert_rounded;
+    if (g.charging) return AppIcons.batteryChargingFullRounded;
+    if (g.battery >= 90) return AppIcons.batteryFullRounded;
+    if (g.battery >= 60) return AppIcons.battery5BarRounded;
+    if (g.battery >= 30) return AppIcons.battery3BarRounded;
+    if (g.battery >= 10) return AppIcons.battery1BarRounded;
+    return AppIcons.batteryAlertRounded;
   }
 }
 
@@ -393,10 +401,7 @@ class _LiveBorder extends StatefulWidget {
 }
 
 class _LiveBorderState extends State<_LiveBorder> with SingleTickerProviderStateMixin {
-  late final AnimationController _ctrl = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 3600),
-  );
+  late final AnimationController _ctrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 3600));
 
   @override
   void initState() {
@@ -524,15 +529,15 @@ class _GuideCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final steps = [
-      (context.l10n.guide1, Icons.power_settings_new_rounded),
-      (context.l10n.guide2, Icons.wifi_rounded),
-      (context.l10n.guide3(AppInfo.name), Icons.apps_rounded),
-      (context.l10n.guide5, Icons.check_circle_outline_rounded),
+      (context.l10n.guide1, AppIcons.powerSettingsNewRounded),
+      (context.l10n.guide2, AppIcons.wifiRounded),
+      (context.l10n.guide3(AppInfo.name), AppIcons.appsRounded),
+      (context.l10n.guide5, AppIcons.checkCircleOutlineRounded),
     ];
     return SectionCard(
       title: context.l10n.guideTitle,
       subtitle: context.l10n.guideSub,
-      icon: Icons.help_outline_rounded,
+      icon: AppIcons.helpOutlineRounded,
       child: Column(
         children: [
           Center(child: SvgPicture.asset(Illustrations.gateway, height: 130).floating(distance: 4)),
@@ -624,14 +629,14 @@ class _TestCardState extends State<_TestCard> {
       label: context.l10n.yourNumber,
       controller: _phone,
       hint: '03XX-XXXXXXX',
-      icon: Icons.phone_iphone_rounded,
+      icon: AppIcons.phoneIphoneRounded,
       keyboardType: TextInputType.phone,
       inputFormatters: [PkPhoneInputFormatter()],
       onSubmitted: (_) => _send(),
     );
     final btn = AppButton(
       label: _sending ? context.l10n.sendingNow : context.l10n.sendTestSms,
-      icon: Icons.outgoing_mail,
+      icon: AppIcons.outgoingMail,
       variant: AppButtonVariant.primary,
       size: mobile ? AppButtonSize.lg : AppButtonSize.md,
       expand: mobile,
@@ -641,11 +646,11 @@ class _TestCardState extends State<_TestCard> {
     return SectionCard(
       title: context.l10n.testSms,
       subtitle: context.l10n.testSmsSub,
-      icon: Icons.science_outlined,
+      icon: AppIcons.scienceOutlined,
       trailing: _lastOk == null
           ? null
           : Icon(
-              _lastOk! ? Icons.check_circle_rounded : Icons.error_rounded,
+              _lastOk! ? AppIcons.checkCircleRounded : AppIcons.errorRounded,
               color: _lastOk! ? AppColors.success : AppColors.danger,
             ).animate(key: ValueKey(_lastOk)).scaleXY(begin: .3, end: 1, curve: Curves.elasticOut, duration: 700.ms),
       child: mobile
@@ -662,181 +667,55 @@ class _TestCardState extends State<_TestCard> {
   }
 }
 
-/// The sending-SIM choice, right where sending is set up — the same
-/// choice as Settings → Sending, but saved the moment a chip is
-/// tapped (no separate Save step). The gateway re-reads the choice
-/// before every message, so a change applies at once and is never
-/// half-applied. A chosen SIM that later goes missing fails its
-/// messages with the "chosen SIM not found" reason — a send never
-/// silently goes out from the other SIM instead.
-class _SimCard extends StatefulWidget {
-  const _SimCard();
-
-  @override
-  State<_SimCard> createState() => _SimCardState();
-}
-
-class _SimCardState extends State<_SimCard> {
-  List<SimInfo> _sims = const [];
-  bool _loadingSims = false;
-
-  @override
-  void initState() {
-    super.initState();
-    // On the Android gateway phone, offer its SIMs as choices. No
-    // permission prompt here — the Load SIMs button asks when tapped.
-    if (SmsChannel.isSupported) _loadSims();
-  }
-
-  Future<void> _loadSims({bool askPermission = false}) async {
-    setState(() => _loadingSims = true);
-    const channel = SmsChannel();
-    if (askPermission) await channel.requestPhoneStatePermission();
-    final sims = await channel.listSims();
-    if (!mounted) return;
-    setState(() {
-      _sims = sims;
-      _loadingSims = false;
-    });
-  }
-
-  String _simLabel(BuildContext context, SimInfo sim) {
-    final n = sim.slot + 1;
-    return sim.carrier.isEmpty ? context.l10n.simSlot(n) : context.l10n.simSlotCarrier(n, sim.carrier);
-  }
-
-  void _choose(int slot) {
-    final store = context.readStore;
-    store.saveSending(delaySeconds: store.settings.delaySeconds, testMode: store.settings.testMode, simSlot: slot);
-  }
+/// The number and SIM that send: this phone's choice, or (on other
+/// devices) what the connected gateway phone reports.
+class _SenderCard extends StatelessWidget {
+  const _SenderCard();
 
   @override
   Widget build(BuildContext context) {
-    final selected = context.store.settings.simSlot;
+    final store = context.store;
+    final l = context.l10n;
+    final own = SmsChannel.isSupported ? store.activeSender : null;
+    final number = own?.number ?? store.gateway.simNumber;
+    final detail = own != null
+        ? simName(context, own.simSlot, own.carrier)
+        : [store.gateway.operator, store.gateway.deviceName].where((x) => x.isNotEmpty).join(' · ');
     return AppCard(
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          FieldLabel(context.l10n.sendingSim),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
+          FieldLabel(l.senderTitle),
+          const SizedBox(height: 10),
+          Row(
             children: [
-              FilterChipX(label: context.l10n.simPhoneDefault, selected: selected == -1, onTap: () => _choose(-1)),
-              for (final sim in _sims)
-                FilterChipX(label: _simLabel(context, sim), selected: selected == sim.slot, onTap: () => _choose(sim.slot)),
-              // A saved choice whose SIM isn't listed right now (removed,
-              // or permission not granted yet) still shows as selected, so
-              // the choice is never silently lost.
-              if (selected >= 0 && !_sims.any((s) => s.slot == selected))
-                FilterChipX(label: context.l10n.simSlot(selected + 1), selected: true, onTap: () {}),
+              const IconTile(icon: AppIcons.simCardRounded, color: AppColors.primary, size: 44),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(number.isEmpty ? l.senderNotSet : Phone.format(number), style: AppText.h3),
+                    if (detail.isNotEmpty) Text(detail, style: AppText.caption),
+                  ],
+                ),
+              ),
             ],
           ),
-          const SizedBox(height: 8),
-          Text(context.l10n.simChoiceCaption, style: AppText.caption),
-          if (SmsChannel.isSupported && _sims.isEmpty) ...[
+          if (store.senders.isNotEmpty) ...[
             const SizedBox(height: 10),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: AppButton(
-                label: context.l10n.loadSims,
-                icon: Icons.sim_card_rounded,
-                variant: AppButtonVariant.outline,
-                size: AppButtonSize.sm,
-                loading: _loadingSims,
-                onPressed: () => _loadSims(askPermission: true),
-              ),
+            Text(l.senderSaved(store.senders.map((s) => Phone.format(s.number)).join(', ')), style: AppText.caption),
+          ],
+          if (SmsChannel.isSupported) ...[
+            const SizedBox(height: 12),
+            AppButton(
+              label: own == null ? l.setupTitle : l.senderChange,
+              icon: AppIcons.tuneRounded,
+              variant: AppButtonVariant.outline,
+              expand: true,
+              onPressed: () => showGatewaySetup(context),
             ),
           ],
-        ],
-      ),
-    );
-  }
-}
-
-/// This phone's own SIM number, typed in by its owner and saved ONLY
-/// on this device (see [SenderIdentity]). The field follows the
-/// sending-SIM choice above: it shows and edits the number for the
-/// slot that currently sends. The gateway stamps this number, the
-/// SIM slot and this device's name onto every delivery log, so
-/// Reports can prove which phone/SIM sent each message — Android
-/// cannot reliably report a SIM's own number, hence the manual entry.
-class _SenderNumberCard extends StatefulWidget {
-  const _SenderNumberCard({super.key, required this.simSlot});
-
-  /// The sending-SIM choice this card edits the number for
-  /// (-1 = phone default, 0 = SIM 1, 1 = SIM 2).
-  final int simSlot;
-
-  @override
-  State<_SenderNumberCard> createState() => _SenderNumberCardState();
-}
-
-class _SenderNumberCardState extends State<_SenderNumberCard> {
-  final _number = TextEditingController();
-  bool _saving = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  @override
-  void dispose() {
-    _number.dispose();
-    super.dispose();
-  }
-
-  Future<void> _load() async {
-    final v = await SenderIdentity.loadNumber(widget.simSlot);
-    if (!mounted || v == null) return;
-    _number.text = v;
-  }
-
-  Future<void> _save() async {
-    setState(() => _saving = true);
-    await SenderIdentity.saveNumber(widget.simSlot, _number.text);
-    if (!mounted) return;
-    setState(() => _saving = false);
-    AppToast.success(context.l10n.senderNumberSaved, title: context.l10n.senderNumberTitle);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final simLabel = widget.simSlot < 0
-        ? context.l10n.simPhoneDefault
-        : context.l10n.simSlot(widget.simSlot + 1);
-    return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          FieldLabel(context.l10n.senderNumberTitle),
-          const SizedBox(height: 8),
-          AppTextField(
-            label: context.l10n.senderNumberFor(simLabel),
-            controller: _number,
-            hint: '03XX-XXXXXXX',
-            icon: Icons.sim_card_rounded,
-            keyboardType: TextInputType.phone,
-            inputFormatters: [PkPhoneInputFormatter()],
-            onSubmitted: (_) => _save(),
-          ),
-          const SizedBox(height: 8),
-          Text(context.l10n.senderNumberCaption, style: AppText.caption),
-          const SizedBox(height: 10),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: AppButton(
-              label: context.l10n.save,
-              icon: Icons.save_rounded,
-              variant: AppButtonVariant.outline,
-              size: AppButtonSize.sm,
-              loading: _saving,
-              onPressed: _save,
-            ),
-          ),
         ],
       ),
     );

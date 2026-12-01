@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
+import '../../core/theme/app_icons.dart';
 import '../../app/shell/app_shell.dart';
 import '../../core/layout/responsive.dart';
 import '../../core/motion/motion.dart';
@@ -18,6 +19,11 @@ import '../../core/widgets/form_fields.dart';
 import '../../data/app_store.dart';
 import '../../data/remote/sms_channel.dart';
 import '../../l10n/l10n.dart';
+import '../gateway/gateway_setup.dart';
+import '../../core/utils/phone.dart';
+
+import 'package:go_router/go_router.dart';
+
 import '../language/language_picker.dart';
 
 /// Screen 11 — Settings. Every section has its own Save + toast.
@@ -38,28 +44,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
       (
         title: context.l10n.language,
         subtitle: context.l10n.languageSub,
-        icon: Icons.language_rounded,
+        icon: AppIcons.languageRounded,
         color: AppColors.cyan,
         body: const LanguagePicker(),
       ),
       (
         title: context.l10n.secPackage,
         subtitle: context.l10n.secPackageSub,
-        icon: Icons.sms_rounded,
+        icon: AppIcons.smsRounded,
         color: AppColors.primary,
         body: const _LimitsSection(),
       ),
       (
         title: context.l10n.secSending,
         subtitle: context.l10n.secSendingSub,
-        icon: Icons.send_rounded,
+        icon: AppIcons.sendRounded,
         color: AppColors.teal,
         body: const _SendingSection(),
       ),
       (
         title: context.l10n.account,
         subtitle: context.l10n.secAccountSub,
-        icon: Icons.manage_accounts_rounded,
+        icon: AppIcons.manageAccountsRounded,
         color: AppColors.violet,
         body: const _AccountSection(),
       ),
@@ -67,7 +73,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         (
           title: context.l10n.secDemo,
           subtitle: context.l10n.secDemoSub,
-          icon: Icons.storage_rounded,
+          icon: AppIcons.storageRounded,
           color: AppColors.orange,
           body: const _DemoSection(),
         ),
@@ -193,7 +199,7 @@ class _Accordion extends StatelessWidget {
                     turns: open ? .5 : 0,
                     duration: const Duration(milliseconds: 320),
                     curve: Motion.emphasized,
-                    child: const Icon(Icons.expand_more_rounded, color: AppColors.textMuted),
+                    child: const Icon(AppIcons.expandMoreRounded, color: AppColors.textMuted),
                   ),
                 ],
               ),
@@ -274,7 +280,7 @@ class _LimitsSectionState extends State<_LimitsSection> {
         AppTextField(
           label: context.l10n.packageRemaining,
           controller: _package,
-          icon: Icons.sms_outlined,
+          icon: AppIcons.smsOutlined,
           keyboardType: TextInputType.number,
           inputFormatters: [FilteringTextInputFormatter.digitsOnly],
           helperText: context.l10n.packageHelper,
@@ -285,7 +291,7 @@ class _LimitsSectionState extends State<_LimitsSection> {
           alignment: context.isMobile ? Alignment.center : Alignment.centerRight,
           child: AppButton(
             label: context.l10n.save,
-            icon: Icons.check_rounded,
+            icon: AppIcons.checkRounded,
             expand: context.isMobile,
             loading: _saving,
             onPressed: _dirty(store) ? _save : null,
@@ -298,170 +304,49 @@ class _LimitsSectionState extends State<_LimitsSection> {
 
 // ─────────────────────────── B. Sending ───────────────────────────
 
-class _SendingSection extends StatefulWidget {
+class _SendingSection extends StatelessWidget {
   const _SendingSection();
-
-  @override
-  State<_SendingSection> createState() => _SendingSectionState();
-}
-
-class _SendingSectionState extends State<_SendingSection> {
-  late int _delay = AppStore.instance.settings.delaySeconds;
-  late bool _test = AppStore.instance.settings.testMode;
-  late int _simSlot = AppStore.instance.settings.simSlot;
-  List<SimInfo> _sims = const [];
-  bool _loadingSims = false;
-  bool _saving = false;
-
-  @override
-  void initState() {
-    super.initState();
-    // On the Android gateway phone, offer its SIMs as choices. No
-    // permission prompt here — without READ_PHONE_STATE the list just
-    // comes back empty; the Load SIMs button asks when tapped.
-    if (SmsChannel.isSupported) _loadSims();
-  }
-
-  Future<void> _loadSims({bool askPermission = false}) async {
-    setState(() => _loadingSims = true);
-    const channel = SmsChannel();
-    if (askPermission) await channel.requestPhoneStatePermission();
-    final sims = await channel.listSims();
-    if (!mounted) return;
-    setState(() {
-      _sims = sims;
-      _loadingSims = false;
-    });
-  }
-
-  String _simLabel(BuildContext context, SimInfo sim) {
-    final n = sim.slot + 1;
-    return sim.carrier.isEmpty ? context.l10n.simSlot(n) : context.l10n.simSlotCarrier(n, sim.carrier);
-  }
-
-  bool _dirty(AppStore s) =>
-      _delay != s.settings.delaySeconds || _test != s.settings.testMode || _simSlot != s.settings.simSlot;
-
-  Future<void> _save() async {
-    setState(() => _saving = true);
-    await Future<void>.delayed(const Duration(milliseconds: 500));
-    if (!mounted) return;
-    context.readStore.saveSending(delaySeconds: _delay, testMode: _test, simSlot: _simSlot);
-    setState(() => _saving = false);
-    AppToast.success(
-      context.l10n.actSendingSavedSub(_delay, _test ? context.l10n.on : context.l10n.off),
-      title: context.l10n.sendingSavedTitle,
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
     final store = context.store;
+    final l = context.l10n;
+    final sender = store.activeSender;
+    final test = store.settings.testMode;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        FieldLabel(context.l10n.defaultDelay),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 12,
-          runSpacing: 8,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            NumberStepper(
-              value: _delay,
-              min: 0,
-              max: 5,
-              step: 1,
-              suffix: context.l10n.sec,
-              onChanged: (v) => setState(() => _delay = v),
-            ),
-            Pill(
-              label: _delay >= 2 && _delay <= 3 ? context.l10n.best : context.l10n.recommended,
-              color: _delay >= 2 && _delay <= 3 ? AppColors.success : AppColors.warningDark,
-              icon: _delay >= 2 && _delay <= 3 ? Icons.verified_rounded : Icons.info_outline_rounded,
-            ),
-          ],
-        ),
-        const SizedBox(height: 18),
-        AnimatedContainer(
-          duration: const Duration(milliseconds: 300),
-          padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
-          decoration: BoxDecoration(
-            color: _test ? const Color(0xFFF5F3FF) : AppColors.surfaceAlt,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: _test ? AppColors.violet.withValues(alpha: .3) : AppColors.border),
-          ),
-          child: Row(
-            children: [
-              Icon(Icons.science_rounded, color: _test ? AppColors.violet : AppColors.textMuted),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      context.l10n.testModeLabel(_test ? context.l10n.on : context.l10n.off),
-                      style: AppText.bodyStrong,
-                    ),
-                    Text(_test ? context.l10n.testModeOnSub : context.l10n.testModeOffSub, style: AppText.caption),
-                  ],
-                ),
-              ),
-              Switch(value: _test, onChanged: (v) => setState(() => _test = v)),
-            ],
-          ),
-        ),
-        const SizedBox(height: 18),
-        FieldLabel(context.l10n.sendingSim),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            FilterChipX(
-              label: context.l10n.simPhoneDefault,
-              selected: _simSlot == -1,
-              onTap: () => setState(() => _simSlot = -1),
-            ),
-            for (final sim in _sims)
-              FilterChipX(
-                label: _simLabel(context, sim),
-                selected: _simSlot == sim.slot,
-                onTap: () => setState(() => _simSlot = sim.slot),
-              ),
-            // A saved choice whose SIM isn't listed right now (removed,
-            // or permission not granted yet) still shows as selected, so
-            // the choice is never silently lost.
-            if (_simSlot >= 0 && !_sims.any((s) => s.slot == _simSlot))
-              FilterChipX(label: context.l10n.simSlot(_simSlot + 1), selected: true, onTap: () {}),
-          ],
-        ),
-        const SizedBox(height: 8),
-        Text(context.l10n.simChoiceCaption, style: AppText.caption),
-        if (SmsChannel.isSupported && _sims.isEmpty) ...[
-          const SizedBox(height: 10),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: AppButton(
-              label: context.l10n.loadSims,
-              icon: Icons.sim_card_rounded,
-              variant: AppButtonVariant.outline,
-              size: AppButtonSize.sm,
-              loading: _loadingSims,
-              onPressed: () => _loadSims(askPermission: true),
+        InfoBanner(icon: AppIcons.boltRounded, message: l.instantSending),
+        const SizedBox(height: 14),
+        // The simulated queue exists in demo mode only; live always sends.
+        if (!store.isLive) ...[
+          Material(
+            type: MaterialType.transparency,
+            child: SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(l.testModeLabel(test ? l.on : l.off), style: AppText.bodyStrong),
+              subtitle: Text(test ? l.testModeOnSub : l.testModeOffSub, style: AppText.caption),
+              value: test,
+              onChanged: store.saveTestMode,
             ),
           ),
+          const SizedBox(height: 14),
         ],
-        const SizedBox(height: 18),
-        Align(
-          alignment: context.isMobile ? Alignment.center : Alignment.centerRight,
-          child: AppButton(
-            label: context.l10n.save,
-            icon: Icons.check_rounded,
-            expand: context.isMobile,
-            loading: _saving,
-            onPressed: _dirty(store) ? _save : null,
-          ),
+        FieldLabel(l.senderTitle),
+        const SizedBox(height: 6),
+        Text(
+          sender == null
+              ? l.senderNotSet
+              : '${Phone.format(sender.number)} · ${simName(context, sender.simSlot, sender.carrier)}',
+          style: AppText.body,
+        ),
+        const SizedBox(height: 10),
+        AppButton(
+          label: SmsChannel.isSupported ? l.senderChange : l.openGateway,
+          icon: AppIcons.simCardRounded,
+          variant: AppButtonVariant.outline,
+          expand: context.isMobile,
+          onPressed: SmsChannel.isSupported ? () => showGatewaySetup(context) : () => context.go('/gateway'),
         ),
       ],
     );
@@ -535,7 +420,7 @@ class _AccountSectionState extends State<_AccountSection> {
     final eye = IconButton(
       tooltip: _show ? context.l10n.hide : context.l10n.show,
       onPressed: () => setState(() => _show = !_show),
-      icon: Icon(_show ? Icons.visibility_off_outlined : Icons.visibility_outlined),
+      icon: Icon(_show ? AppIcons.visibilityOffOutlined : AppIcons.visibilityOutlined),
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -556,13 +441,15 @@ class _AccountSectionState extends State<_AccountSection> {
           ],
         ),
         const SizedBox(height: 18),
+        const _NameForm(),
+        const SizedBox(height: 18),
         const Divider(),
         const SizedBox(height: 18),
         AppTextField(
           label: context.l10n.oldPassword,
           controller: _old,
           obscure: !_show,
-          icon: Icons.lock_outline_rounded,
+          icon: AppIcons.lockOutlineRounded,
           errorText: _oldErr,
           suffix: eye,
           onChanged: (_) => setState(() => _oldErr = null),
@@ -572,7 +459,7 @@ class _AccountSectionState extends State<_AccountSection> {
           label: context.l10n.newPassword,
           controller: _new,
           obscure: !_show,
-          icon: Icons.lock_reset_rounded,
+          icon: AppIcons.lockResetRounded,
           errorText: _newErr,
           onChanged: (_) => setState(() => _newErr = null),
         ),
@@ -610,7 +497,7 @@ class _AccountSectionState extends State<_AccountSection> {
           label: context.l10n.newPasswordAgain,
           controller: _confirm,
           obscure: !_show,
-          icon: Icons.lock_rounded,
+          icon: AppIcons.lockRounded,
           errorText: _confirmErr,
           onChanged: (_) => setState(() => _confirmErr = null),
           onSubmitted: (_) => _save(),
@@ -620,10 +507,80 @@ class _AccountSectionState extends State<_AccountSection> {
           alignment: context.isMobile ? Alignment.center : Alignment.centerRight,
           child: AppButton(
             label: context.l10n.changePassword,
-            icon: Icons.key_rounded,
+            icon: AppIcons.keyRounded,
             expand: context.isMobile,
             loading: _saving,
             onPressed: _old.text.isEmpty && _new.text.isEmpty ? null : _save,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The name shown on Home and in the account menu.
+class _NameForm extends StatefulWidget {
+  const _NameForm();
+
+  @override
+  State<_NameForm> createState() => _NameFormState();
+}
+
+class _NameFormState extends State<_NameForm> {
+  late final _name = TextEditingController(text: AppStore.instance.displayName);
+  bool _saving = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final l = context.l10n;
+    final name = _name.text.trim();
+    if (name.isEmpty || name.length > AppStore.maxNameLength) {
+      setState(() => _error = l.nameInvalid(AppStore.maxNameLength));
+      return;
+    }
+    if (name == context.readStore.displayName || _saving) return;
+    setState(() => _saving = true);
+    final ok = await context.readStore.updateDisplayName(name);
+    if (!mounted) return;
+    setState(() => _saving = false);
+    if (ok) {
+      _name.text = name;
+      FocusScope.of(context).unfocus();
+      AppToast.success(context.l10n.nameSaved(name), title: context.l10n.displayName);
+    } else {
+      AppToast.error(context.l10n.nameNotSaved, title: context.l10n.displayName);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final unchanged = _name.text.trim() == context.store.displayName;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AppTextField(
+          label: context.l10n.displayName,
+          controller: _name,
+          icon: AppIcons.personOutlineRounded,
+          errorText: _error,
+          onChanged: (_) => setState(() => _error = null),
+          onSubmitted: (_) => _save(),
+        ),
+        const SizedBox(height: 12),
+        Align(
+          alignment: context.isMobile ? Alignment.center : Alignment.centerRight,
+          child: AppButton(
+            label: context.l10n.saveName,
+            icon: AppIcons.checkRounded,
+            expand: context.isMobile,
+            loading: _saving,
+            onPressed: unchanged ? null : _save,
           ),
         ),
       ],
@@ -655,7 +612,7 @@ class _DemoSection extends StatelessWidget {
           children: [
             AppButton(
               label: context.l10n.loadSample,
-              icon: Icons.refresh_rounded,
+              icon: AppIcons.refreshRounded,
               variant: AppButtonVariant.soft,
               onPressed: () {
                 store.loadSample();
@@ -664,7 +621,7 @@ class _DemoSection extends StatelessWidget {
             ),
             AppButton(
               label: context.l10n.clearAll,
-              icon: Icons.delete_sweep_outlined,
+              icon: AppIcons.deleteSweepOutlined,
               variant: AppButtonVariant.dangerOutline,
               onPressed: () async {
                 final ok = await showConfirmDialog(
@@ -672,7 +629,7 @@ class _DemoSection extends StatelessWidget {
                   title: context.l10n.clearAllTitle,
                   message: context.l10n.clearAllMsg,
                   confirmLabel: context.l10n.clearAllConfirm,
-                  icon: Icons.delete_sweep_outlined,
+                  icon: AppIcons.deleteSweepOutlined,
                 );
                 if (!ok || !context.mounted) return;
                 store.clearAll();
@@ -705,13 +662,13 @@ class _AboutCard extends StatelessWidget {
                 const SizedBox(height: 6),
                 context.readStore.isLive
                     ? Pill(label: context.l10n.modeLive, color: AppColors.success, dot: true, pulse: true)
-                    : Pill(label: context.l10n.modeDemo, color: AppColors.warningDark, icon: Icons.science_outlined),
+                    : Pill(label: context.l10n.modeDemo, color: AppColors.warningDark, icon: AppIcons.scienceOutlined),
               ],
             ),
           ),
           AppButton(
             label: context.l10n.logout,
-            icon: Icons.logout_rounded,
+            icon: AppIcons.logoutRounded,
             variant: AppButtonVariant.dangerOutline,
             size: AppButtonSize.sm,
             onPressed: () => confirmLogout(context),

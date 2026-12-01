@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/theme/app_icons.dart';
 import '../core/theme/app_colors.dart';
 import '../core/utils/phone.dart';
 
@@ -14,13 +15,13 @@ class Group {
   Color get color => AppColors.groupColor(colorIndex);
 
   static const _icons = <IconData>[
-    Icons.storefront_rounded,
-    Icons.school_rounded,
-    Icons.badge_rounded,
-    Icons.local_shipping_rounded,
-    Icons.star_rounded,
-    Icons.groups_rounded,
-    Icons.favorite_rounded,
+    AppIcons.storefrontRounded,
+    AppIcons.schoolRounded,
+    AppIcons.badgeRounded,
+    AppIcons.localShippingRounded,
+    AppIcons.starRounded,
+    AppIcons.groupsRounded,
+    AppIcons.favoriteRounded,
   ];
 
   IconData get icon => _icons[colorIndex % _icons.length];
@@ -61,6 +62,7 @@ class DeliveryLog {
     this.gatewayDevice,
     this.simSlot,
     this.senderNumber,
+    this.errorCode,
   });
 
   final String id;
@@ -80,6 +82,10 @@ class DeliveryLog {
   String? gatewayDevice;
   int? simSlot;
   String? senderNumber;
+
+  /// The phone radio's raw result for a failed send (e.g.
+  /// "genericFailure:38"), kept for support.
+  String? errorCode;
 }
 
 enum CampaignState { running, paused, stopped, completed }
@@ -171,7 +177,78 @@ class Activity {
   ActivityKind get kind => event.kind;
 }
 
-enum FailReason { networkBusy, numberOff, timeout, lowBalance, notExist, stopped, noPermission, noSim, limitReached }
+enum FailReason {
+  networkBusy,
+  numberOff,
+  timeout,
+  lowBalance,
+  notExist,
+  stopped,
+  noPermission,
+  noSim,
+  limitReached,
+  radioOff,
+  noService,
+  carrierRejected,
+  deviceLimit,
+}
+
+/// One of the (at most [maxPerAccount]) numbers an account sends from.
+class SenderNumber {
+  SenderNumber({
+    required this.id,
+    required this.number,
+    required this.createdAt,
+    this.simSlot = -1,
+    this.carrier = '',
+    this.deviceId = '',
+    this.deviceName = '',
+  });
+
+  static const maxPerAccount = 3;
+
+  final String id;
+
+  /// 11 digits, e.g. 03001234567.
+  final String number;
+
+  /// 0 / 1 = SIM 1 / SIM 2 of the phone; -1 = its default SIM.
+  final int simSlot;
+  final String carrier;
+  final String deviceId;
+  final String deviceName;
+  final DateTime createdAt;
+
+  SenderNumber onSim({required int simSlot, required String carrier}) => SenderNumber(
+    id: id,
+    number: number,
+    createdAt: createdAt,
+    simSlot: simSlot,
+    carrier: carrier,
+    deviceId: deviceId,
+    deviceName: deviceName,
+  );
+
+  Map<String, dynamic> toRow() => {
+    'id': id,
+    'number': number,
+    'sim_slot': simSlot,
+    'carrier': carrier,
+    'device_id': deviceId,
+    'device_name': deviceName,
+    'created_at': createdAt.toUtc().toIso8601String(),
+  };
+
+  static SenderNumber fromRow(Map<String, dynamic> r) => SenderNumber(
+    id: r['id'] as String,
+    number: r['number'] as String,
+    simSlot: (r['sim_slot'] as num?)?.toInt() ?? -1,
+    carrier: (r['carrier'] as String?) ?? '',
+    deviceId: (r['device_id'] as String?) ?? '',
+    deviceName: (r['device_name'] as String?) ?? '',
+    createdAt: DateTime.parse(r['created_at'] as String).toLocal(),
+  );
+}
 
 enum PauseReason { user, gateway }
 
@@ -194,7 +271,7 @@ class AppSettings {
   AppSettings({
     this.dailyLimit = 100,
     this.packageRemaining = 2450,
-    this.delaySeconds = 2,
+    this.delaySeconds = 0,
     this.testMode = true,
     this.simSlot = -1,
   });

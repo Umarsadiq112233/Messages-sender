@@ -9,6 +9,8 @@ import 'package:uuid/uuid.dart';
 import '../core/config/supabase_config.dart';
 import '../core/utils/formatters.dart';
 import '../core/utils/phone.dart';
+import 'local/device_store.dart';
+import 'local/outbox.dart';
 import 'models.dart';
 import 'remote/gateway_intent.dart';
 import 'remote/gateway_service.dart';
@@ -22,16 +24,13 @@ enum LoginResult { ok, wrongCredentials, network }
 ///
 /// * **Live mode** (Supabase key configured): data is loaded from Supabase
 ///   after login and every change is written through to the database
-///   (in order, see [_push]). Gateway / queue updates arrive via realtime.
+///   (in order, see [Outbox]). Gateway / queue updates arrive via realtime.
 /// * **Demo mode** (no key): in-memory sample data, admin / admin123.
 ///
-/// Sending: with Test Mode ON the queue is simulated locally. With Test
-/// Mode OFF the panel only enqueues — logs stay `pending` in Supabase
-/// and the Android gateway phone (this same app: Gateway screen →
-/// Connect) sends them from its own SIM and writes the results back;
-/// they arrive here via realtime. Results land in `delivery_logs`
-/// either way.
-class AppStore extends ChangeNotifier with WidgetsBindingObserver {
+/// Sending (live): a campaign is saved on the device, uploaded when there is
+/// internet, and sent immediately by the gateway phone (this same app on
+/// Android) from its chosen sender number. Demo mode simulates the queue.
+class AppStore extends ChangeNotifier with WidgetsBindingObserver implements GatewayHost {
   AppStore._() {
     if (!isLive) loadSample(notify: false);
     try {
@@ -48,7 +47,11 @@ class AppStore extends ChangeNotifier with WidgetsBindingObserver {
     // The gateway service only sends while the app process is alive; if
     // Android killed it in the background, reconnect on return — under
     // exactly the same conditions as the launch auto-connect.
-    if (state == AppLifecycleState.resumed) unawaited(_maybeAutoConnectGateway());
+    if (state != AppLifecycleState.resumed) return;
+    unawaited(upload());
+    if (offline && auth.value) unawaited(_loadRemote());
+    _gatewayService?.kick();
+    unawaited(_maybeAutoConnectGateway());
   }
 
   /// True when a Supabase key is configured.
@@ -64,6 +67,8 @@ class AppStore extends ChangeNotifier with WidgetsBindingObserver {
   /// truth: no beat for a minute means not online. Demo mode has no
   /// real heartbeat, so there the flag alone decides.
   bool get gatewayOnline {
+    // This phone is the gateway: it can send even without internet.
+    if (_gatewayService?.isRunning ?? false) return true;
     if (!gateway.connected) return false;
     if (!isLive) return true;
     return DateTime.now().difference(gateway.lastSeen) < const Duration(seconds: 60);
@@ -77,18 +82,25 @@ class AppStore extends ChangeNotifier with WidgetsBindingObserver {
   GatewayService? get _gateway {
     final repo = _repo;
     if (repo == null) return null;
-    return _gatewayService ??= GatewayService(repo)..onTakenOver = (_) {
-      // Another phone took over as the gateway: this phone is no
-      // longer the sender, and the UI must say so — not keep showing
-      // a green "connected" for a gateway that will never send again.
-      gateway
-        ..connected = false
-        ..disconnectReason = DisconnectReason.lostConnection;
-      notifyListeners();
-    };
+    return _gatewayService ??= GatewayService(repo, this)
+      ..onTakenOver = (_) {
+        // Another phone took over as the gateway: this phone is no
+        // longer the sender, and the UI must say so — not keep showing
+        // a green "connected" for a gateway that will never send again.
+        gateway
+          ..connected = false
+          ..disconnectReason = DisconnectReason.lostConnection;
+        notifyListeners();
+      }
+      ..onSenderRemoved = () {
+        _forgetActiveSender();
+        gateway
+          ..connected = false
+          ..disconnectReason = DisconnectReason.byUser;
+        _clearGatewayNumber();
+        notifyListeners();
+      };
   }
-
-  Future<void> _chain = Future<void>.value();
 
   /// Called when a write to Supabase fails (shown as a toast).
   void Function(Object error)? onSyncError;
@@ -125,7 +137,7 @@ class AppStore extends ChangeNotifier with WidgetsBindingObserver {
     } catch (_) {
       return LoginResult.network;
     }
-    if (!await _loadRemote()) return LoginResult.network;
+    if (!await _loadRemote() && !await _loadSaved()) return LoginResult.network;
     auth.value = true;
     return LoginResult.ok;
   }
@@ -133,7 +145,7 @@ class AppStore extends ChangeNotifier with WidgetsBindingObserver {
   /// Restores a saved Supabase session (app reopened / page refreshed).
   Future<void> restore() async {
     if (!isLive || Supabase.instance.client.auth.currentSession == null) return;
-    if (await _loadRemote()) auth.value = true;
+    if (await _loadRemote() || await _loadSaved()) auth.value = true;
   }
 
   void logout() {
@@ -142,14 +154,49 @@ class AppStore extends ChangeNotifier with WidgetsBindingObserver {
     if (!isLive) return;
     _gatewayService?.stop(); // cancels its timer synchronously
     _stopTimer();
+    _gatewayService = null;
     _channel?.unsubscribe();
     _channel = null;
+    _snapshotTimer?.cancel();
+    _snapshotTimer = null;
+    _reconnect?.cancel();
+    _remoteReload?.cancel();
+    // Changes not yet uploaded stay saved and go up at the next sign-in.
+    _outbox?.dispose();
+    _outbox = null;
+    if (_userId != null) unawaited(DeviceStore.saveSnapshot(_userId!, null));
+    _userId = null;
+    activeSender = null;
+    senders.clear();
+    _localIds.clear();
+    offline = false;
     Supabase.instance.client.auth.signOut().ignore();
     groups.clear();
     contacts.clear();
     campaigns.clear();
     activities.clear();
     focusCampaign = null;
+  }
+
+  static const maxNameLength = 30;
+
+  /// Saves the name shown in the app. Live mode keeps it on the account, so
+  /// it needs internet; false when it could not be saved.
+  Future<bool> updateDisplayName(String name) async {
+    final n = name.trim();
+    if (n.isEmpty || n.length > maxNameLength) return false;
+    if (isLive) {
+      try {
+        await Supabase.instance.client.auth
+            .updateUser(UserAttributes(data: {'display_name': n}))
+            .timeout(const Duration(seconds: 15));
+      } catch (_) {
+        return false;
+      }
+    }
+    displayName = n;
+    notifyListeners();
+    return true;
   }
 
   Future<bool> changePassword(String oldPassword, String newPassword) async {
@@ -175,18 +222,62 @@ class AppStore extends ChangeNotifier with WidgetsBindingObserver {
 
   // ───────────────────────── Supabase sync ─────────────────────────
 
-  /// Runs database writes one after another, in the order they happened.
-  void _push(Future<void> Function(SupabaseRepo repo) op) {
-    final repo = _repo;
-    if (!isLive || repo == null) return;
-    _chain = _chain.then((_) => op(repo)).catchError((Object e) {
-      onSyncError?.call(e);
-    });
+  /// Changes waiting for the internet (live mode only).
+  Outbox? _outbox;
+  int get pendingUploads => _outbox?.pending ?? 0;
+
+  /// True while the screen shows the copy saved on this phone because the
+  /// database could not be reached.
+  bool offline = false;
+
+  /// False when supabase/gateway_senders.sql still has to be run.
+  bool databaseReady = true;
+
+  String? _userId;
+  String _deviceId = '';
+  Timer? _snapshotTimer;
+  Timer? _reconnect;
+  Timer? _remoteReload;
+
+  /// Running campaigns created on this gateway phone (sent from the device).
+  final Set<String> _localIds = {};
+
+  /// Saves a change on the device and uploads it (at once when online).
+  Future<void> _write(DbOp op) => _outbox?.add(op) ?? Future<void>.value();
+
+  void _writeSettings() => _write(DbOp.update('app_settings', 1, SupabaseRepo.settingsToRow(settings)));
+  void _writeCampaign(Campaign c) => _write(DbOp.update('campaigns', c.id, SupabaseRepo.campaignStateRow(c)));
+  void _writeLog(DeliveryLog l) => _write(DbOp.update('delivery_logs', l.id, SupabaseRepo.logResult(l)));
+
+  /// Prepares the per-account device storage after sign-in.
+  Future<void> _openAccount() async {
+    final user = Supabase.instance.client.auth.currentUser;
+    if (user == null) return;
+    final repo = _repo ??= SupabaseRepo(Supabase.instance.client);
+    _deviceId = await DeviceStore.deviceId();
+    // The name saved on the account (also if changed on another device).
+    final meta = user.userMetadata;
+    displayName = (meta?['display_name'] ?? meta?['name'] ?? user.email?.split('@').first ?? '').toString();
+    if (_userId == user.id && _outbox != null) return;
+    _outbox?.dispose();
+    _userId = user.id;
+    _outbox = Outbox(
+      send: repo.apply,
+      storageKey: 'outbox_v1_${user.id}',
+      onChanged: notifyListeners,
+      onRejected: (e) => onSyncError?.call(e),
+    );
+    await _outbox!.load();
+    activeSender = await DeviceStore.loadSender(user.id);
   }
 
   Future<bool> _loadRemote() async {
-    final repo = _repo ??= SupabaseRepo(Supabase.instance.client);
+    await _openAccount();
+    final repo = _repo!;
     try {
+      // Changes made offline go up first. While any are still waiting, the
+      // phone's own data is the newest — never replace it with older rows.
+      if (!await _outbox!.flush().timeout(const Duration(seconds: 25))) return false;
       final results = await Future.wait<Object?>([
         repo.groups(),
         repo.contacts(),
@@ -194,7 +285,8 @@ class AppStore extends ChangeNotifier with WidgetsBindingObserver {
         repo.activities(),
         repo.settings(),
         repo.gateway(),
-      ]);
+        repo.senders(),
+      ]).timeout(const Duration(seconds: 30));
       _stopTimer();
       groups
         ..clear()
@@ -202,69 +294,153 @@ class AppStore extends ChangeNotifier with WidgetsBindingObserver {
       contacts
         ..clear()
         ..addAll(results[1]! as List<Contact>);
+      // Campaigns still being sent from this phone keep their live objects.
+      final mine = {for (final c in campaigns.where((c) => _localIds.contains(c.id))) c.id: c};
+      final loaded = results[2]! as List<Campaign>;
       campaigns
         ..clear()
-        ..addAll(results[2]! as List<Campaign>);
+        ..addAll([for (final c in loaded) mine.remove(c.id) ?? c])
+        ..addAll(mine.values)
+        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
       activities
         ..clear()
         ..addAll(results[3]! as List<Activity>);
       if (results[4] case final Map<String, dynamic> row) SupabaseRepo.applySettings(settings, row);
       if (results[5] case final Map<String, dynamic> row) SupabaseRepo.applyGateway(gateway, row);
-      // On the gateway phone itself the database row can be stale: a
-      // previous run that was killed (app swiped away, phone restarted)
-      // never wrote its disconnect, so the row still claims "connected"
-      // while no GatewayService is running in this app instance and
-      // nothing would actually send. Trust the local service instead.
-      // (A browser panel is unaffected — it has no local service.)
-      if (SmsChannel.isSupported && _gatewayService?.isRunning != true) {
-        gateway.connected = false;
-      }
-      selectedIds.clear();
-      final meta = Supabase.instance.client.auth.currentUser?.userMetadata;
-      displayName = (meta?['display_name'] ?? meta?['name'] ?? displayName).toString();
-      // A campaign whose logs are ALL final but whose state is still
-      // "running" (the gateway sent everything but its completion write
-      // was lost, or the app closed at the wrong moment) would otherwise
-      // stay active forever and block Compose with "already running".
-      for (final c in campaigns.where((c) => c.state == CampaignState.running)) {
-        if (c.logs.isNotEmpty &&
-            c.logs.every(
-              (l) =>
-                  l.status == DeliveryStatus.sent ||
-                  l.status == DeliveryStatus.failed ||
-                  l.status == DeliveryStatus.unconfirmed,
-            )) {
-          c
-            ..state = CampaignState.completed
-            ..finishedAt = c.finishedAt ?? DateTime.now();
-          _push((r) => r.updateCampaign(c));
+      final numbers = results[6] as List<SenderNumber>?;
+      databaseReady = numbers != null;
+      if (numbers != null) {
+        senders
+          ..clear()
+          ..addAll(numbers);
+        // Deleted on another device: this phone stops sending from it.
+        final own = activeSender;
+        if (own != null && !numbers.any((s) => s.number == own.number)) {
+          unawaited(_gatewayService?.stop() ?? Future<void>.value());
+          _forgetActiveSender();
         }
       }
-      // Test mode is driven by this panel, so a campaign left "running"
-      // by a closed tab is paused; Resume continues it. In real mode the
-      // gateway phone is the driver — running campaigns are left alone.
-      if (settings.testMode) {
-        for (final c in campaigns.where((c) => c.state == CampaignState.running)) {
-          c
-            ..state = CampaignState.paused
-            ..pauseReason = PauseReason.user;
-          for (final l in c.logs) {
-            if (l.status == DeliveryStatus.sending) l.status = DeliveryStatus.pending;
-          }
-          _push((r) => r.updateCampaign(c));
-        }
-      }
-      focusCampaign = activeCampaign;
+      _afterLoad();
+      offline = false;
+      _reconnect?.cancel();
       _subscribeRealtime();
       notifyListeners();
       // The gateway phone should not need a manual Connect after every
-      // app start / APK update — reconnect it by default (real mode,
-      // permission already granted, user hasn't disconnected manually).
+      // app start / APK update.
       unawaited(_maybeAutoConnectGateway());
       return true;
     } catch (e) {
-      onSyncError?.call(e);
+      if (e is PostgrestException && Outbox.isRefusal(e)) onSyncError?.call(e);
       return false;
+    }
+  }
+
+  /// Rules that apply to freshly loaded data, online or saved.
+  void _afterLoad() {
+    // Live mode always sends real SMS, without any delay.
+    settings
+      ..testMode = false
+      ..delaySeconds = 0;
+    // A gateway row can be stale on the gateway phone itself (app killed):
+    // trust the service running in this app instead.
+    if (SmsChannel.isSupported && _gatewayService?.isRunning != true) gateway.connected = false;
+    selectedIds.removeWhere((id) => contactById(id) == null);
+    // A campaign whose messages are all final but still "running" would
+    // block Compose for ever.
+    for (final c in campaigns.where((c) => c.state == CampaignState.running)) {
+      if (c.logs.isNotEmpty && c.pending == 0) _complete(c);
+    }
+    focusCampaign = activeCampaign ?? focusCampaign;
+  }
+
+  /// No internet at start: show the copy saved on this phone and keep trying.
+  Future<bool> _loadSaved() async {
+    await _openAccount();
+    final id = _userId;
+    final data = id == null ? null : await DeviceStore.loadSnapshot(id);
+    if (data == null) return false;
+    try {
+      List<Map<String, dynamic>> rows(String key) => [
+        for (final r in data[key] as List) Map<String, dynamic>.from(r as Map),
+      ];
+      groups
+        ..clear()
+        ..addAll(rows('groups').map(SupabaseRepo.groupFromRow));
+      contacts
+        ..clear()
+        ..addAll(rows('contacts').map(SupabaseRepo.contactFromRow));
+      campaigns
+        ..clear()
+        ..addAll([
+          for (final c in rows('campaigns'))
+            SupabaseRepo.campaignFromRow(c, [
+              for (final l in c['logs'] as List) SupabaseRepo.logFromRow(Map<String, dynamic>.from(l as Map)),
+            ]),
+        ]);
+      activities
+        ..clear()
+        ..addAll(rows('activities').map(SupabaseRepo.activityFromRow).whereType<Activity>());
+      senders
+        ..clear()
+        ..addAll(rows('senders').map(SenderNumber.fromRow));
+      SupabaseRepo.applySettings(settings, Map<String, dynamic>.from(data['settings'] as Map));
+      SupabaseRepo.applyGateway(gateway, Map<String, dynamic>.from(data['gateway'] as Map));
+      _localIds
+        ..clear()
+        ..addAll(List<String>.from(data['local'] as List));
+    } catch (_) {
+      return false;
+    }
+    offline = true;
+    _afterLoad();
+    _reconnect?.cancel();
+    _reconnect = Timer.periodic(const Duration(seconds: 15), (_) async {
+      if (offline && auth.value) await _loadRemote();
+    });
+    notifyListeners();
+    unawaited(_maybeAutoConnectGateway());
+    return true;
+  }
+
+  /// The newest campaigns (and everything still unsent) kept for offline use.
+  static const _savedCampaigns = 50;
+
+  Future<void> _saveSnapshot() async {
+    final id = _userId;
+    if (id == null || !auth.value) return;
+    final kept = [
+      for (final (i, c) in campaigns.indexed)
+        if (i < _savedCampaigns || _localIds.contains(c.id)) c,
+    ];
+    await DeviceStore.saveSnapshot(id, {
+      'groups': groups.map(SupabaseRepo.groupToRow).toList(),
+      'contacts': contacts.map(SupabaseRepo.contactToRow).toList(),
+      'campaigns': [
+        for (final c in kept)
+          {
+            ...SupabaseRepo.campaignToRow(c),
+            'logs': [
+              for (final (i, l) in c.logs.indexed) {...SupabaseRepo.logToRow(l, i), 'status': l.status.name},
+            ],
+          },
+      ],
+      'activities': [for (final a in activities) SupabaseRepo.activityToRow(a, _uuid.v4())],
+      'senders': senders.map((s) => s.toRow()).toList(),
+      'settings': SupabaseRepo.settingsToRow(settings),
+      'gateway': SupabaseRepo.gatewayToRow(gateway),
+      'local': _localIds.toList(),
+    });
+  }
+
+  @override
+  void notifyListeners() {
+    super.notifyListeners();
+    // Keep the offline copy close behind what the screen shows.
+    if (isLive && auth.value && _snapshotTimer == null) {
+      _snapshotTimer = Timer(const Duration(seconds: 2), () {
+        _snapshotTimer = null;
+        unawaited(_saveSnapshot());
+      });
     }
   }
 
@@ -297,6 +473,18 @@ class AppStore extends ChangeNotifier with WidgetsBindingObserver {
           notifyListeners();
         },
       )
+      // New messages from any device: the gateway sends them at once.
+      ..onPostgresChanges(
+        event: PostgresChangeEvent.insert,
+        schema: 'public',
+        table: 'delivery_logs',
+        callback: (p) {
+          _gatewayService?.kick();
+          if (campaignById('${p.newRecord['campaign_id']}') != null) return;
+          _remoteReload?.cancel();
+          _remoteReload = Timer(const Duration(seconds: 2), () => unawaited(_loadRemote()));
+        },
+      )
       ..onPostgresChanges(
         event: PostgresChangeEvent.update,
         schema: 'public',
@@ -305,8 +493,9 @@ class AppStore extends ChangeNotifier with WidgetsBindingObserver {
           // State changes written by the gateway phone (e.g. completed
           // once every message has been sent).
           final c = campaigns.where((c) => c.id == p.newRecord['id']).firstOrNull;
-          if (c == null) return;
+          if (c == null || _localIds.contains(c.id)) return;
           SupabaseRepo.applyCampaignUpdate(c, p.newRecord);
+          _gatewayService?.kick(); // e.g. resumed on another device
           notifyListeners();
         },
       )
@@ -333,7 +522,11 @@ class AppStore extends ChangeNotifier with WidgetsBindingObserver {
             log
               ..status = fresh.status
               ..reason = fresh.reason
-              ..time = fresh.time;
+              ..time = fresh.time
+              ..gatewayDevice = fresh.gatewayDevice
+              ..simSlot = fresh.simSlot
+              ..senderNumber = fresh.senderNumber
+              ..errorCode = fresh.errorCode;
             notifyListeners();
             return;
           }
@@ -348,19 +541,41 @@ class AppStore extends ChangeNotifier with WidgetsBindingObserver {
   final List<Campaign> campaigns = []; // newest first
   final List<Activity> activities = []; // newest first
   final Set<String> selectedIds = {};
+  @override
   final AppSettings settings = AppSettings();
-  late final GatewayInfo gateway = GatewayInfo(
-    connected: true,
-    deviceName: 'Samsung Galaxy A14',
-    model: 'SM-A145F · Android 14',
-    simNumber: '0301-5550123',
-    operator: 'Jazz',
-    signal: 3,
-    battery: 78,
-    charging: true,
-    lastSeen: DateTime.now(),
-    pairCode: '482-913',
-  );
+  late final GatewayInfo gateway = isLive
+      // Real data only: filled in by the gateway phone.
+      ? GatewayInfo(
+          connected: false,
+          deviceName: '',
+          model: '',
+          simNumber: '',
+          operator: '',
+          signal: 0,
+          battery: 0,
+          charging: false,
+          lastSeen: DateTime.fromMillisecondsSinceEpoch(0),
+          pairCode: '',
+        )
+      : GatewayInfo(
+          connected: true,
+          deviceName: 'Samsung Galaxy A14',
+          model: 'SM-A145F · Android 14',
+          simNumber: '03015550123',
+          operator: 'Jazz',
+          signal: 3,
+          battery: 78,
+          charging: true,
+          lastSeen: DateTime.now(),
+          pairCode: '482-913',
+        );
+
+  /// This account's sender numbers (at most [SenderNumber.maxPerAccount]).
+  final List<SenderNumber> senders = [];
+
+  /// The number and SIM this phone sends from.
+  @override
+  SenderNumber? activeSender;
 
   final _rng = Random();
   static const _uuid = Uuid();
@@ -400,7 +615,7 @@ class AppStore extends ChangeNotifier with WidgetsBindingObserver {
   void _log(ActivityEvent event, [List<String> args = const []]) {
     final a = Activity(event, DateTime.now(), args);
     activities.insert(0, a);
-    _push((r) => r.insertActivity(a));
+    _write(DbOp.insert('activities', [SupabaseRepo.activityToRow(a, _uuid.v4())]));
     if (activities.length > 60) activities.removeLast();
   }
 
@@ -434,7 +649,7 @@ class AppStore extends ChangeNotifier with WidgetsBindingObserver {
       createdAt: DateTime.now(),
     );
     contacts.insert(0, c);
-    _push((r) => r.insertContacts([c]));
+    _write(DbOp.insert('contacts', [SupabaseRepo.contactToRow(c)]));
     _log(ActivityEvent.contactAdded, [c.name, Phone.format(c.phone)]);
     notifyListeners();
     return c;
@@ -446,7 +661,7 @@ class AppStore extends ChangeNotifier with WidgetsBindingObserver {
       ..phone = Phone.normalize(phone)
       ..groupId = groupId
       ..note = note.trim();
-    _push((r) => r.updateContact(c));
+    _write(DbOp.update('contacts', c.id, SupabaseRepo.contactToRow(c)));
     _log(ActivityEvent.contactEdited, [c.name, Phone.format(c.phone)]);
     notifyListeners();
   }
@@ -457,7 +672,7 @@ class AppStore extends ChangeNotifier with WidgetsBindingObserver {
     if (removed.isEmpty) return;
     contacts.removeWhere((c) => set.contains(c.id));
     selectedIds.removeAll(set);
-    _push((r) => r.deleteContacts(set.toList()));
+    _write(DbOp.delete('contacts', set.toList()));
     if (removed.length == 1) {
       _log(ActivityEvent.contactDeleted, [removed.first.name]);
     } else {
@@ -495,7 +710,7 @@ class AppStore extends ChangeNotifier with WidgetsBindingObserver {
           added++;
       }
     }
-    if (fresh.isNotEmpty) _push((r) => r.insertContacts(fresh));
+    if (fresh.isNotEmpty) _write(DbOp.insert('contacts', fresh.map(SupabaseRepo.contactToRow).toList()));
     final g = groupById(groupId);
     _log(ActivityEvent.imported, ['$added', g?.name ?? '']);
     notifyListeners();
@@ -511,7 +726,7 @@ class AppStore extends ChangeNotifier with WidgetsBindingObserver {
       createdAt: DateTime.now(),
     );
     groups.add(g);
-    _push((r) => r.insertGroup(g));
+    _write(DbOp.insert('groups', [SupabaseRepo.groupToRow(g)]));
     _log(ActivityEvent.groupCreated, [g.name]);
     notifyListeners();
     return g;
@@ -520,7 +735,7 @@ class AppStore extends ChangeNotifier with WidgetsBindingObserver {
   void renameGroup(Group g, String name) {
     final old = g.name;
     g.name = name.trim();
-    _push((r) => r.renameGroup(g));
+    _write(DbOp.update('groups', g.id, {'name': g.name}));
     _log(ActivityEvent.groupRenamed, [old, g.name]);
     notifyListeners();
   }
@@ -530,7 +745,7 @@ class AppStore extends ChangeNotifier with WidgetsBindingObserver {
       if (c.groupId == g.id) c.groupId = null;
     }
     groups.remove(g);
-    _push((r) => r.deleteGroup(g.id));
+    _write(DbOp.delete('groups', [g.id]));
     _log(ActivityEvent.groupDeleted, [g.name]);
     notifyListeners();
   }
@@ -574,6 +789,7 @@ class AppStore extends ChangeNotifier with WidgetsBindingObserver {
   /// SMS units actually sent today. Each delivered message counts by
   /// its campaign's segment count — the same unit the daily limit and
   /// the Compose total are measured in (a 2-segment message is 2 SMS).
+  @override
   int get todaySentSms {
     final now = DateTime.now();
     var total = 0;
@@ -646,7 +862,10 @@ class AppStore extends ChangeNotifier with WidgetsBindingObserver {
     );
     campaigns.insert(0, c);
     focusCampaign = c;
-    _push((r) => r.insertCampaign(c));
+    // Composed on the gateway phone: sent from here, internet or not.
+    if (_gatewayService?.isRunning ?? false) _localIds.add(c.id);
+    _write(DbOp.insert('campaigns', [SupabaseRepo.campaignToRow(c)]));
+    _write(DbOp.insert('delivery_logs', [for (final (i, l) in c.logs.indexed) SupabaseRepo.logToRow(l, i)]));
     _log(ActivityEvent.campaignStarted, ['${c.total}']);
     notifyListeners();
     _scheduleNext(first: true);
@@ -657,13 +876,16 @@ class AppStore extends ChangeNotifier with WidgetsBindingObserver {
     final c = activeCampaign;
     if (c == null || c.state != CampaignState.running) return;
     _stopTimer();
-    for (final l in c.logs) {
-      if (l.status == DeliveryStatus.sending) l.status = DeliveryStatus.pending;
+    // A real send already with the radio finishes and records its result.
+    if (!isLive) {
+      for (final l in c.logs) {
+        if (l.status == DeliveryStatus.sending) l.status = DeliveryStatus.pending;
+      }
     }
     c
       ..state = CampaignState.paused
       ..pauseReason = reason;
-    _push((r) => r.updateCampaign(c));
+    _writeCampaign(c);
     notifyListeners();
   }
 
@@ -673,7 +895,7 @@ class AppStore extends ChangeNotifier with WidgetsBindingObserver {
     c
       ..state = CampaignState.running
       ..pauseReason = null;
-    _push((r) => r.updateCampaign(c));
+    _writeCampaign(c);
     notifyListeners();
     _scheduleNext(first: true);
   }
@@ -683,21 +905,19 @@ class AppStore extends ChangeNotifier with WidgetsBindingObserver {
     if (c == null) return;
     _stopTimer();
     for (final l in c.logs) {
-      if (l.status == DeliveryStatus.pending || l.status == DeliveryStatus.sending) {
+      if (l.status == DeliveryStatus.pending || (!isLive && l.status == DeliveryStatus.sending)) {
         l
           ..status = DeliveryStatus.failed
           ..reason = FailReason.stopped
           ..time = DateTime.now();
+        _writeLog(l);
       }
     }
     c
       ..state = CampaignState.stopped
       ..finishedAt = DateTime.now();
-    final stoppedAt = c.finishedAt!;
-    _push((r) async {
-      await r.stopLogs(c.id, stoppedAt);
-      await r.updateCampaign(c);
-    });
+    _localIds.remove(c.id);
+    _writeCampaign(c);
     _log(ActivityEvent.campaignStopped, ['${c.sent}', '${c.total - c.sent}']);
     notifyListeners();
   }
@@ -719,16 +939,18 @@ class AppStore extends ChangeNotifier with WidgetsBindingObserver {
     );
   }
 
-  void setDelay(int seconds) {
-    settings.delaySeconds = seconds.clamp(0, 5);
-    _push((r) => r.saveSettings(settings));
-    notifyListeners();
-  }
-
   void _stopTimer() {
     _timer?.cancel();
     _timer = null;
     nextSendAt = null;
+  }
+
+  void _complete(Campaign c) {
+    c
+      ..state = CampaignState.completed
+      ..finishedAt = c.finishedAt ?? DateTime.now();
+    _localIds.remove(c.id);
+    _writeCampaign(c);
   }
 
   void _scheduleNext({bool first = false}) {
@@ -738,71 +960,190 @@ class AppStore extends ChangeNotifier with WidgetsBindingObserver {
       nextSendAt = null;
       return;
     }
-    final next = c.logs.where((l) => l.status == DeliveryStatus.pending).firstOrNull;
-    if (next == null) {
-      c
-        ..state = CampaignState.completed
-        ..finishedAt = DateTime.now();
-      nextSendAt = null;
-      _push((r) => r.updateCampaign(c));
-      _log(ActivityEvent.campaignCompleted, ['${c.sent}', '${c.failed}']);
-      notifyListeners();
+    if (isLive) {
+      // The gateway phone sends at once; results arrive through record()
+      // (this phone) or realtime (another phone).
+      _gatewayService?.kick();
       return;
     }
-    if (!settings.testMode) {
-      // Real mode: the panel only enqueues. The logs stay pending in
-      // Supabase; the Android gateway phone sends them from its SIM and
-      // the results come back through realtime (see _subscribeRealtime).
+    // Demo mode: a simulated queue.
+    final next = c.logs.where((l) => l.status == DeliveryStatus.pending).firstOrNull;
+    if (next == null) {
       nextSendAt = null;
+      _complete(c);
+      _log(ActivityEvent.campaignCompleted, ['${c.sent}', '${c.failed}']);
+      notifyListeners();
       return;
     }
     if (!gateway.connected) {
       pauseQueue(reason: PauseReason.gateway);
       return;
     }
-    final wait = first
-        ? const Duration(milliseconds: 700)
-        : settings.testMode
-        ? const Duration(milliseconds: 420)
-        : Duration(seconds: settings.delaySeconds);
+    final wait = Duration(milliseconds: first ? 700 : 420);
     nextSendAt = DateTime.now().add(wait);
     notifyListeners();
     _timer = Timer(wait, () {
       next.status = DeliveryStatus.sending;
       notifyListeners();
-      _timer = Timer(Duration(milliseconds: settings.testMode ? 320 : 1400), () {
+      _timer = Timer(const Duration(milliseconds: 320), () {
         final fail = _rng.nextDouble() < .04;
         next
           ..status = fail ? DeliveryStatus.failed : DeliveryStatus.sent
           ..reason = fail ? SampleData.randomFailure(_rng) : null
+          ..senderNumber = gateway.simNumber
+          ..gatewayDevice = gateway.deviceName
           ..time = DateTime.now();
-        _push((r) => r.updateLog(next));
-        if (!fail && !settings.testMode) {
-          settings.packageRemaining = max(0, settings.packageRemaining - c.segments);
-          _push((r) => r.saveSettings(settings));
-        }
         _scheduleNext();
       });
     });
   }
+
+  // ───────────────────────── Gateway host ─────────────────────────
+  @override
+  String get deviceId => _deviceId;
+
+  @override
+  List<Campaign> get localCampaigns => [
+    // Oldest first.
+    for (final c in campaigns.reversed)
+      if (_localIds.contains(c.id) && c.state == CampaignState.running) c,
+  ];
+
+  @override
+  bool mayContinue(String campaignId) =>
+      campaignById(campaignId)?.state != CampaignState.paused &&
+      campaignById(campaignId)?.state != CampaignState.stopped;
+
+  @override
+  bool senderNotUploaded(String senderId) => _outbox?.isUnsent('sender_numbers', senderId) ?? false;
+
+  @override
+  bool neverUploaded(String logId) => _outbox?.isUnsent('delivery_logs', logId) ?? false;
+
+  @override
+  Future<void> record(Campaign campaign, DeliveryLog log) async {
+    // The screen's copy may be a newer object than the gateway's (reload).
+    final shown = campaignById(campaign.id)?.logs.where((l) => l.id == log.id).firstOrNull;
+    if (shown != null && !identical(shown, log)) {
+      shown
+        ..status = log.status
+        ..reason = log.reason
+        ..time = log.time
+        ..gatewayDevice = log.gatewayDevice
+        ..simSlot = log.simSlot
+        ..senderNumber = log.senderNumber
+        ..errorCode = log.errorCode;
+    }
+    // Saved on the device before anything else (also "sending", so a message
+    // cut off by an app kill is never sent a second time).
+    await _write(DbOp.update('delivery_logs', log.id, SupabaseRepo.logResult(log)));
+    if (log.status == DeliveryStatus.sending) await _saveSnapshot();
+    if (log.status == DeliveryStatus.sent) {
+      final segments = campaign.segments < 1 ? 1 : campaign.segments;
+      if (settings.packageRemaining > 0) {
+        settings.packageRemaining = max(0, settings.packageRemaining - segments);
+        _writeSettings();
+      }
+    }
+    notifyListeners();
+  }
+
+  @override
+  void finishLocal(String campaignId) {
+    final c = campaignById(campaignId);
+    if (c == null || c.state != CampaignState.running || c.pending > 0) return;
+    _complete(c);
+    _log(ActivityEvent.campaignCompleted, ['${c.sent}', '${c.failed}']);
+    notifyListeners();
+  }
+
+  @override
+  Future<bool> upload() => _outbox?.flush() ?? Future.value(true);
 
   // ───────────────────────── Settings ─────────────────────────
   void saveLimits({required int dailyLimit, required int packageRemaining}) {
     settings
       ..dailyLimit = dailyLimit
       ..packageRemaining = packageRemaining;
-    _push((r) => r.saveSettings(settings));
+    _writeSettings();
     _log(ActivityEvent.limitsSaved, ['$dailyLimit', '$packageRemaining']);
     notifyListeners();
   }
 
-  void saveSending({required int delaySeconds, required bool testMode, required int simSlot}) {
-    settings
-      ..delaySeconds = delaySeconds
-      ..testMode = testMode
-      ..simSlot = simSlot;
-    _push((r) => r.saveSettings(settings));
-    _log(ActivityEvent.sendingSaved, ['$delaySeconds', testMode ? 'ON' : 'OFF']);
+  /// Demo mode's simulated queue on / off.
+  void saveTestMode(bool testMode) {
+    if (isLive) return;
+    settings.testMode = testMode;
+    _log(ActivityEvent.sendingSaved, ['0', testMode ? 'ON' : 'OFF']);
+    notifyListeners();
+  }
+
+  // ───────────────────────── Sender numbers ─────────────────────────
+  bool get canAddSender => senders.length < SenderNumber.maxPerAccount;
+
+  /// Saves a confirmed sender number to the account. Null when the account
+  /// already has three other numbers.
+  SenderNumber? addSender(String number, {required int simSlot, required String carrier}) {
+    final n = Phone.normalize(number);
+    final existing = senders.where((s) => s.number == n).firstOrNull;
+    if (existing != null) return existing;
+    if (!canAddSender) return null;
+    final s = SenderNumber(
+      id: _uuid.v4(),
+      number: n,
+      simSlot: simSlot,
+      carrier: carrier,
+      deviceId: _deviceId,
+      deviceName: gateway.deviceName,
+      createdAt: DateTime.now(),
+    );
+    senders.add(s);
+    _write(DbOp.insert('sender_numbers', [s.toRow()]));
+    notifyListeners();
+    return s;
+  }
+
+  void removeSender(SenderNumber s) {
+    senders.removeWhere((x) => x.id == s.id);
+    _write(DbOp.delete('sender_numbers', [s.id]));
+    final own = activeSender?.number == s.number;
+    // The gateway row must not keep a deleted number.
+    if (gateway.simNumber == s.number) {
+      _write(
+        DbOp.update('gateway', 1, {
+          'connected': false,
+          'owner_id': null,
+          'disconnect_reason': DisconnectReason.byUser.name,
+          // A database without the latest migration has no device_id.
+          ...{...SupabaseRepo.releasedNumber}..removeWhere((k, _) => k == 'device_id' && !databaseReady),
+        }),
+      );
+      _clearGatewayNumber();
+      gateway
+        ..connected = false
+        ..disconnectReason = DisconnectReason.byUser;
+    }
+    if (own) {
+      unawaited(disconnectGateway(reason: DisconnectReason.byUser));
+      _forgetActiveSender();
+    }
+    notifyListeners();
+  }
+
+  void _forgetActiveSender() {
+    activeSender = null;
+    if (_userId != null) unawaited(DeviceStore.saveSender(_userId!, null));
+  }
+
+  void _clearGatewayNumber() => gateway
+    ..simNumber = ''
+    ..operator = '';
+
+  /// Chooses the number (and its SIM) this phone sends from.
+  Future<void> useSender(SenderNumber s) async {
+    activeSender = s;
+    if (_userId != null) await DeviceStore.saveSender(_userId!, s);
+    if (!isLive) gateway.simNumber = s.number;
     notifyListeners();
   }
 
@@ -823,7 +1164,7 @@ class AppStore extends ChangeNotifier with WidgetsBindingObserver {
     try {
       if (!isLive || !SmsChannel.isSupported) return;
       if (Supabase.instance.client.auth.currentSession == null) return;
-      if (settings.testMode) return;
+      if (activeSender == null) return;
       if (_gatewayService?.isRunning ?? false) return;
       if (!await GatewayIntent.load()) return;
       if (!await const SmsChannel().hasPermission()) return;
@@ -858,26 +1199,16 @@ class AppStore extends ChangeNotifier with WidgetsBindingObserver {
     if (kIsWeb) return false;
     if (isLive && !SmsChannel.isSupported) return false;
     if (isLive && SmsChannel.isSupported) {
-      // One-tap flow: pressing Connect on the gateway phone IS the
-      // intent to send for real, so leave Test Mode as part of the
-      // same tap instead of sending the user to Settings first.
-      if (settings.testMode) {
-        saveSending(delaySeconds: settings.delaySeconds, testMode: false, simSlot: settings.simSlot);
-      }
       final service = _gateway;
       if (service == null || !await service.start(claimOwnership: !auto)) return false;
-      // "Connected" must be confirmed, not assumed: the service only
-      // confirms once its first heartbeat has actually landed in the
-      // database, so every panel can see this phone as the gateway.
-      // Unconfirmed reports failure here — the service keeps retrying
-      // in the background and realtime flips the panel to connected
-      // the moment the heartbeat lands.
-      if (!service.confirmed) return false;
       // Remember the intent on this device: connect by default at launch.
       unawaited(GatewayIntent.save(true));
+      final sender = activeSender!;
       gateway
         ..connected = true
         ..disconnectReason = null
+        ..simNumber = sender.number
+        ..operator = sender.carrier
         ..lastSeen = DateTime.now();
       if (service.deviceName != null) gateway.deviceName = service.deviceName!;
       if (service.deviceModel != null) gateway.model = service.deviceModel!;
@@ -903,7 +1234,7 @@ class AppStore extends ChangeNotifier with WidgetsBindingObserver {
       ..lastSeen = DateTime.now()
       ..signal = 3 + _rng.nextInt(2)
       ..battery = 60 + _rng.nextInt(38);
-    _push((r) => r.saveGateway(gateway));
+    _write(DbOp.update('gateway', 1, SupabaseRepo.gatewayToRow(gateway)));
     _log(ActivityEvent.gatewayConnected, [gateway.deviceName]);
     notifyListeners();
     return true;
@@ -927,7 +1258,7 @@ class AppStore extends ChangeNotifier with WidgetsBindingObserver {
     gateway
       ..connected = false
       ..disconnectReason = reason;
-    _push((r) => r.saveGateway(gateway));
+    if (isLive && reason == DisconnectReason.byUser) _clearGatewayNumber();
     _log(ActivityEvent.gatewayDisconnected);
     pauseQueue(reason: PauseReason.gateway);
     notifyListeners();
@@ -941,7 +1272,7 @@ class AppStore extends ChangeNotifier with WidgetsBindingObserver {
     final a = 100 + _rng.nextInt(900);
     final b = 100 + _rng.nextInt(900);
     gateway.pairCode = '$a-$b';
-    _push((r) => r.saveGateway(gateway));
+    _write(DbOp.update('gateway', 1, SupabaseRepo.gatewayToRow(gateway)));
     notifyListeners();
   }
 
@@ -950,7 +1281,7 @@ class AppStore extends ChangeNotifier with WidgetsBindingObserver {
   /// e.g. low balance) from this phone's own SIM; in test mode the old
   /// simulated outcome (`code: 'sendFailed'` when not connected).
   Future<SmsSendResult> sendTestSms(String phone) async {
-    if (!settings.testMode) {
+    if (isLive) {
       // Real mode: an actual SMS from this phone's own SIM (Android
       // only) — no provider and no separate gateway device involved.
       if (!SmsChannel.isSupported) return const SmsSendResult(ok: false, code: 'sendFailed');
@@ -961,7 +1292,7 @@ class AppStore extends ChangeNotifier with WidgetsBindingObserver {
       final res = await channel.sendResult(
         phone,
         'Paigham test SMS — your SMS panel is working.',
-        simSlot: settings.simSlot,
+        simSlot: activeSender?.simSlot ?? -1,
       );
       if (!res.ok) return res;
       _log(ActivityEvent.testSms, [Phone.format(phone)]);

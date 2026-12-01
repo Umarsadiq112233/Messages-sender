@@ -6,6 +6,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/theme/app_icons.dart';
 import '../../core/layout/responsive.dart';
 import '../../core/motion/motion.dart';
 import '../../core/theme/app_colors.dart';
@@ -18,7 +19,6 @@ import '../../core/widgets/app_dialogs.dart';
 import '../../core/widgets/app_toast.dart';
 import '../../core/widgets/badges.dart';
 import '../../core/widgets/common.dart';
-import '../../core/widgets/form_fields.dart';
 import '../../data/app_store.dart';
 import '../../data/models.dart';
 import '../shared/shared_widgets.dart';
@@ -46,7 +46,7 @@ class _QueueScreenState extends State<QueueScreen> {
       title: context.l10n.stopTitle,
       message: context.l10n.stopMsg(c.pending),
       confirmLabel: context.l10n.stopConfirm,
-      icon: Icons.stop_circle_outlined,
+      icon: AppIcons.stopCircleOutlined,
     );
     if (!ok || !mounted) return;
     store.stopQueue();
@@ -75,10 +75,16 @@ class _QueueScreenState extends State<QueueScreen> {
 
   List<DeliveryLog> _ordered(Campaign c) {
     final sending = c.logs.where((l) => l.status == DeliveryStatus.sending);
-    final done = c.logs
-        .where((l) => l.status == DeliveryStatus.sent || l.status == DeliveryStatus.failed || l.status == DeliveryStatus.unconfirmed)
-        .toList()
-      ..sort((a, b) => (b.time ?? DateTime(0)).compareTo(a.time ?? DateTime(0)));
+    final done =
+        c.logs
+            .where(
+              (l) =>
+                  l.status == DeliveryStatus.sent ||
+                  l.status == DeliveryStatus.failed ||
+                  l.status == DeliveryStatus.unconfirmed,
+            )
+            .toList()
+          ..sort((a, b) => (b.time ?? DateTime(0)).compareTo(a.time ?? DateTime(0)));
     final pending = c.logs.where((l) => l.status == DeliveryStatus.pending);
     final all = [...sending, ...done, ...pending];
     return switch (_filter) {
@@ -109,7 +115,7 @@ class _QueueScreenState extends State<QueueScreen> {
               message: context.l10n.queueEmptyMsg,
               action: AppButton(
                 label: context.l10n.sendNewSms,
-                icon: Icons.send_rounded,
+                icon: AppIcons.sendRounded,
                 onPressed: () => context.go('/send'),
               ),
             ),
@@ -138,7 +144,6 @@ class _QueueScreenState extends State<QueueScreen> {
                   _pausedBanner(c),
                   const SizedBox(height: 14),
                 ],
-                if (!finished) ...[_DelayCard(store: store).enter(context, index: 1), const SizedBox(height: 14)],
                 list.enter(context, index: 2),
               ],
             ),
@@ -148,7 +153,7 @@ class _QueueScreenState extends State<QueueScreen> {
               children: [
                 AppButton(
                   label: context.l10n.stop,
-                  icon: Icons.stop_rounded,
+                  icon: AppIcons.stopRounded,
                   variant: AppButtonVariant.dangerOutline,
                   size: AppButtonSize.lg,
                   expand: true,
@@ -156,7 +161,7 @@ class _QueueScreenState extends State<QueueScreen> {
                 ),
                 AppButton(
                   label: c.state == CampaignState.running ? context.l10n.pause : context.l10n.resume,
-                  icon: c.state == CampaignState.running ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                  icon: c.state == CampaignState.running ? AppIcons.pauseRounded : AppIcons.playArrowRounded,
                   variant: c.state == CampaignState.running ? AppButtonVariant.primary : AppButtonVariant.success,
                   size: AppButtonSize.lg,
                   expand: true,
@@ -178,20 +183,20 @@ class _QueueScreenState extends State<QueueScreen> {
             if (!finished) ...[
               AppButton(
                 label: c.state == CampaignState.running ? context.l10n.pause : context.l10n.resume,
-                icon: c.state == CampaignState.running ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                icon: c.state == CampaignState.running ? AppIcons.pauseRounded : AppIcons.playArrowRounded,
                 variant: c.state == CampaignState.running ? AppButtonVariant.outline : AppButtonVariant.success,
                 onPressed: () => _pauseResume(c),
               ),
               AppButton(
                 label: context.l10n.stop,
-                icon: Icons.stop_rounded,
+                icon: AppIcons.stopRounded,
                 variant: AppButtonVariant.danger,
                 onPressed: _stop,
               ),
             ] else
               AppButton(
                 label: context.l10n.newSmsShort,
-                icon: Icons.send_rounded,
+                icon: AppIcons.sendRounded,
                 onPressed: () => context.go('/send'),
               ),
           ],
@@ -202,12 +207,7 @@ class _QueueScreenState extends State<QueueScreen> {
           _DoneCard(campaign: c, onRetry: () => _retry(c)).enter(context, index: 1),
           const SizedBox(height: 22),
         ],
-        SplitLayout(
-          gap: 22,
-          minWidth: 980,
-          start: _ProgressCard(campaign: c, store: store).enter(context, index: 1),
-          end: _DelayCard(store: store, disabled: finished).enter(context, index: 2),
-        ),
+        _ProgressCard(campaign: c, store: store).enter(context, index: 1),
         const SizedBox(height: 22),
         list.enter(context, index: 3),
       ],
@@ -223,13 +223,13 @@ class _QueueScreenState extends State<QueueScreen> {
       children: [
         TextButton.icon(
           onPressed: () => _pauseResume(c),
-          icon: const Icon(Icons.play_arrow_rounded, size: 18),
+          icon: const Icon(AppIcons.playArrowRounded, size: 18),
           label: Text(context.l10n.resume, style: TextStyle(fontWeight: FontWeight.w700)),
         ),
         if (!context.readStore.gatewayOnline)
           TextButton.icon(
             onPressed: () => context.go('/gateway'),
-            icon: const Icon(Icons.phonelink_ring_rounded, size: 18),
+            icon: const Icon(AppIcons.phonelinkRingRounded, size: 18),
             label: Text(context.l10n.openGateway, style: TextStyle(fontWeight: FontWeight.w700)),
           ),
       ],
@@ -271,21 +271,21 @@ class _ProgressCard extends StatelessWidget {
               label: context.l10n.statusSent,
               value: c.sent,
               color: AppColors.success,
-              icon: Icons.check_circle_rounded,
+              icon: AppIcons.checkCircleRounded,
             ),
             const SizedBox(width: 12),
             _Counter(
               label: context.l10n.statusPending,
               value: c.pending,
               color: AppColors.pending,
-              icon: Icons.schedule_rounded,
+              icon: AppIcons.scheduleRounded,
             ),
             const SizedBox(width: 12),
             _Counter(
               label: context.l10n.statusFailed,
               value: c.failed,
               color: AppColors.danger,
-              icon: Icons.cancel_rounded,
+              icon: AppIcons.cancelRounded,
             ),
           ],
         ),
@@ -420,19 +420,19 @@ class _StatePill extends StatelessWidget {
       CampaignState.paused => Pill(
         label: context.l10n.statePaused,
         color: AppColors.warningDark,
-        icon: Icons.pause_rounded,
+        icon: AppIcons.pauseRounded,
         large: true,
       ),
       CampaignState.stopped => Pill(
         label: context.l10n.stateStopped,
         color: AppColors.danger,
-        icon: Icons.stop_rounded,
+        icon: AppIcons.stopRounded,
         large: true,
       ),
       CampaignState.completed => Pill(
         label: context.l10n.stateCompleted,
         color: AppColors.success,
-        icon: Icons.check_circle_rounded,
+        icon: AppIcons.checkCircleRounded,
         large: true,
       ),
     };
@@ -517,7 +517,7 @@ class _CountdownState extends State<_Countdown> {
     final s = widget.store;
     if (widget.state != CampaignState.running) return const SizedBox.shrink();
     if (s.settings.testMode) {
-      return Pill(label: context.l10n.testModeFast, color: AppColors.violet, icon: Icons.science_outlined);
+      return Pill(label: context.l10n.testModeFast, color: AppColors.violet, icon: AppIcons.scienceOutlined);
     }
     final next = s.nextSendAt;
     final secs = next == null ? 0 : math.max(0, next.difference(DateTime.now()).inSeconds);
@@ -576,7 +576,7 @@ class _MobileProgressHeader extends StatelessWidget {
                 label: context.l10n.statusSent,
                 value: c.sent,
                 color: AppColors.success,
-                icon: Icons.check_circle_rounded,
+                icon: AppIcons.checkCircleRounded,
                 compact: true,
               ),
               const SizedBox(width: 8),
@@ -584,7 +584,7 @@ class _MobileProgressHeader extends StatelessWidget {
                 label: context.l10n.statusPending,
                 value: c.pending,
                 color: AppColors.pending,
-                icon: Icons.schedule_rounded,
+                icon: AppIcons.scheduleRounded,
                 compact: true,
               ),
               const SizedBox(width: 8),
@@ -592,7 +592,7 @@ class _MobileProgressHeader extends StatelessWidget {
                 label: context.l10n.statusFailed,
                 value: c.failed,
                 color: AppColors.danger,
-                icon: Icons.cancel_rounded,
+                icon: AppIcons.cancelRounded,
                 compact: true,
               ),
             ],
@@ -600,59 +600,6 @@ class _MobileProgressHeader extends StatelessWidget {
         ],
       ),
     ).animate().slideY(begin: -1, end: 0, duration: 550.ms, curve: Motion.emphasized).fadeIn();
-  }
-}
-
-// ─────────────────────────── Delay ───────────────────────────
-
-class _DelayCard extends StatelessWidget {
-  const _DelayCard({required this.store, this.disabled = false});
-  final AppStore store;
-  final bool disabled;
-
-  @override
-  Widget build(BuildContext context) {
-    final d = store.settings.delaySeconds;
-    final safe = d >= 20 && d <= 30;
-    return SectionCard(
-      title: context.l10n.delayTitle,
-      subtitle: context.l10n.delaySub,
-      icon: Icons.timer_outlined,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Wrap(
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 12,
-            runSpacing: 10,
-            children: [
-              Text(context.l10n.afterEachSms, style: AppText.body),
-              IgnorePointer(
-                ignoring: disabled,
-                child: Opacity(
-                  opacity: disabled ? .5 : 1,
-                  child: NumberStepper(
-                    value: d,
-                    min: 5,
-                    max: 120,
-                    step: 5,
-                    suffix: context.l10n.sec,
-                    onChanged: store.setDelay,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          Pill(
-            label: safe ? context.l10n.delayBest : (d < 20 ? context.l10n.delayLow : context.l10n.delayHigh),
-            color: safe ? AppColors.success : AppColors.warningDark,
-            icon: safe ? Icons.verified_rounded : Icons.warning_amber_rounded,
-            large: true,
-          ),
-        ],
-      ),
-    );
   }
 }
 
@@ -671,7 +618,7 @@ class _LogList extends StatelessWidget {
     return SectionCard(
       title: context.l10n.liveList,
       subtitle: context.l10n.liveListSub,
-      icon: Icons.format_list_bulleted_rounded,
+      icon: AppIcons.formatListBulletedRounded,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -717,7 +664,7 @@ class _LogRow extends StatelessWidget {
     final active = log.status == DeliveryStatus.sending;
     final icon = switch (log.status) {
       DeliveryStatus.pending => const Icon(
-        Icons.schedule_rounded,
+        AppIcons.scheduleRounded,
         key: ValueKey('p'),
         color: AppColors.textSubtle,
         size: 24,
@@ -729,14 +676,18 @@ class _LogRow extends StatelessWidget {
         child: CircularProgressIndicator(strokeWidth: 2.6, color: AppColors.primary),
       ),
       DeliveryStatus.sent => const Icon(
-        Icons.check_circle_rounded,
+        AppIcons.checkCircleRounded,
         key: ValueKey('ok'),
         color: AppColors.success,
         size: 26,
       ),
-      DeliveryStatus.failed => const Icon(Icons.cancel_rounded, key: ValueKey('x'), color: AppColors.danger, size: 26),
-      DeliveryStatus.unconfirmed =>
-        const Icon(Icons.help_rounded, key: ValueKey('u'), color: AppColors.warning, size: 26),
+      DeliveryStatus.failed => const Icon(AppIcons.cancelRounded, key: ValueKey('x'), color: AppColors.danger, size: 26),
+      DeliveryStatus.unconfirmed => const Icon(
+        AppIcons.helpRounded,
+        key: ValueKey('u'),
+        color: AppColors.warning,
+        size: 26,
+      ),
     };
     return AnimatedContainer(
       duration: const Duration(milliseconds: 300),
@@ -777,7 +728,8 @@ class _LogRow extends StatelessWidget {
                   style: AppText.bodyStrong.copyWith(fontSize: 15.5),
                 ),
                 Text(
-                  (log.status == DeliveryStatus.failed || log.status == DeliveryStatus.unconfirmed) && log.reason != null
+                  (log.status == DeliveryStatus.failed || log.status == DeliveryStatus.unconfirmed) &&
+                          log.reason != null
                       ? '${Phone.format(log.phone)} · ${context.l10n.failReason(log.reason!)}'
                       : Phone.format(log.phone),
                   maxLines: 1,
@@ -841,21 +793,21 @@ class _DoneCard extends StatelessWidget {
           children: [
             AppButton(
               label: context.l10n.viewReport,
-              icon: Icons.insert_chart_rounded,
+              icon: AppIcons.insertChartRounded,
               size: AppButtonSize.lg,
               onPressed: () => context.go('/reports?campaign=${c.id}'),
             ),
             if (c.failed > 0)
               AppButton(
                 label: context.l10n.retryFailedCount(c.failed),
-                icon: Icons.replay_rounded,
+                icon: AppIcons.replayRounded,
                 variant: AppButtonVariant.dangerOutline,
                 size: AppButtonSize.lg,
                 onPressed: onRetry,
               ),
             AppButton(
               label: context.l10n.newSmsShort,
-              icon: Icons.send_rounded,
+              icon: AppIcons.sendRounded,
               variant: AppButtonVariant.outline,
               size: AppButtonSize.lg,
               onPressed: () => context.go('/send'),

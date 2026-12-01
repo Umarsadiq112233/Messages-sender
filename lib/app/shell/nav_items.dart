@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_icons.dart';
 import '../../l10n/l10n.dart';
 
 class NavItem {
@@ -13,22 +14,22 @@ class NavItem {
 abstract final class Nav {
   static const dashboard = NavItem(
     'Dashboard',
-    Icons.space_dashboard_outlined,
-    Icons.space_dashboard_rounded,
+    AppIcons.spaceDashboardOutlined,
+    AppIcons.spaceDashboardRounded,
     '/dashboard',
   );
-  static const numbers = NavItem('Database', Icons.contacts_outlined, Icons.contacts_rounded, '/numbers');
-  static const groups = NavItem('Groups', Icons.folder_shared_outlined, Icons.folder_shared_rounded, '/groups');
-  static const send = NavItem('Send SMS', Icons.send_outlined, Icons.send_rounded, '/send');
-  static const queue = NavItem('Sending Queue', Icons.track_changes_outlined, Icons.track_changes_rounded, '/queue');
+  static const numbers = NavItem('Database', AppIcons.contactsOutlined, AppIcons.contactsRounded, '/numbers');
+  static const groups = NavItem('Groups', AppIcons.folderSharedOutlined, AppIcons.folderSharedRounded, '/groups');
+  static const send = NavItem('Send SMS', AppIcons.sendOutlined, AppIcons.sendRounded, '/send');
+  static const queue = NavItem('Sending Queue', AppIcons.trackChangesOutlined, AppIcons.trackChangesRounded, '/queue');
   static const reports = NavItem(
     'Reports',
-    Icons.insert_chart_outlined_rounded,
-    Icons.insert_chart_rounded,
+    AppIcons.insertChartOutlinedRounded,
+    AppIcons.insertChartRounded,
     '/reports',
   );
-  static const gateway = NavItem('Gateway', Icons.phonelink_ring_outlined, Icons.phonelink_ring_rounded, '/gateway');
-  static const settings = NavItem('Settings', Icons.settings_outlined, Icons.settings_rounded, '/settings');
+  static const gateway = NavItem('Gateway', AppIcons.phonelinkRingOutlined, AppIcons.phonelinkRingRounded, '/gateway');
+  static const settings = NavItem('Settings', AppIcons.settingsOutlined, AppIcons.settingsRounded, '/settings');
 
   static const sections = <(String, List<NavItem>)>[
     ('MAIN', [dashboard, numbers, groups]),

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/theme/app_icons.dart';
 import '../../core/layout/responsive.dart';
 import '../../core/motion/motion.dart';
 import '../../core/theme/app_colors.dart';
@@ -17,6 +18,7 @@ import '../../core/widgets/app_toast.dart';
 import '../../core/widgets/badges.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/form_fields.dart';
+import '../../core/widgets/mobile_ui.dart';
 import '../../data/app_store.dart';
 import '../../data/models.dart';
 import '../shared/shared_widgets.dart';
@@ -155,13 +157,13 @@ class _NumbersScreenState extends State<NumbersScreen> {
           actions: [
             AppButton(
               label: context.l10n.importAction,
-              icon: Icons.upload_file_rounded,
+              icon: AppIcons.uploadFileRounded,
               variant: AppButtonVariant.outline,
               onPressed: () => context.go('/numbers/import'),
             ),
             AppButton(
               label: context.l10n.navAddNumber,
-              icon: Icons.person_add_alt_1_rounded,
+              icon: AppIcons.personAddAlt1Rounded,
               onPressed: () => context.go('/numbers/add'),
             ),
           ],
@@ -195,7 +197,7 @@ class _NumbersScreenState extends State<NumbersScreen> {
                         label: context.l10n.sort,
                         showLabel: false,
                         value: _sort,
-                        icon: Icons.sort_rounded,
+                        icon: AppIcons.sortRounded,
                         onChanged: (v) => setState(() => _sort = v ?? _Sort.newest),
                         items: [
                           DropdownMenuItem(value: _Sort.newest, child: Text(context.l10n.sortNewest)),
@@ -290,7 +292,7 @@ class _NumbersScreenState extends State<NumbersScreen> {
     label: context.l10n.group,
     showLabel: false,
     value: _group,
-    icon: Icons.filter_list_rounded,
+    icon: AppIcons.filterListRounded,
     onChanged: _setGroup,
     items: [
       DropdownMenuItem<String?>(value: null, child: Text(context.l10n.allGroups)),
@@ -323,13 +325,13 @@ class _NumbersScreenState extends State<NumbersScreen> {
           children: [
             AppButton(
               label: context.l10n.importAction,
-              icon: Icons.upload_file_rounded,
+              icon: AppIcons.uploadFileRounded,
               variant: AppButtonVariant.outline,
               onPressed: () => context.go('/numbers/import'),
             ),
             AppButton(
               label: context.l10n.navAddNumber,
-              icon: Icons.person_add_alt_1_rounded,
+              icon: AppIcons.personAddAlt1Rounded,
               onPressed: () => context.go('/numbers/add'),
             ),
           ],
@@ -342,7 +344,7 @@ class _NumbersScreenState extends State<NumbersScreen> {
       message: _q.isEmpty ? context.l10n.noResultsGroup : context.l10n.noResultsQuery(_q),
       action: AppButton(
         label: context.l10n.clearFilter,
-        icon: Icons.filter_alt_off_rounded,
+        icon: AppIcons.filterAltOffRounded,
         variant: AppButtonVariant.soft,
         onPressed: () => setState(() {
           _search.clear();
@@ -356,141 +358,208 @@ class _NumbersScreenState extends State<NumbersScreen> {
   // ═══════════════════════════ Mobile ═══════════════════════════
 
   Widget _mobile(BuildContext context, AppStore store, List<Contact> list) {
+    final l = context.l10n;
     final shown = list.take(_visible).toList();
     final selected = store.selectedIds;
+    final allSelected = list.isNotEmpty && list.every((c) => selected.contains(c.id));
     final chips = <(String?, String, int)>[
-      (null, context.l10n.all, store.totalNumbers),
+      (null, l.all, store.totalNumbers),
       for (final g in store.groups) (g.id, g.name, store.groupCount(g.id)),
-      if (store.ungroupedCount > 0) ('none', context.l10n.noGroup, store.ungroupedCount),
+      if (store.ungroupedCount > 0) ('none', l.noGroup, store.ungroupedCount),
     ];
+    OutlineInputBorder noBorder() =>
+        OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none);
 
-    return Stack(
-      children: [
-        Column(
-          children: [
-            Container(
-              color: AppColors.bg,
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  SearchField(
-                    controller: _search,
-                    onChanged: (v) => setState(() {
-                      _q = v;
-                      _visible = _mobileChunk;
-                    }),
-                  ),
-                  const SizedBox(height: 10),
-                  SizedBox(
-                    height: 42,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: chips.length,
-                      separatorBuilder: (_, _) => const SizedBox(width: 8),
-                      itemBuilder: (_, i) => FilterChipX(
-                        label: chips[i].$2,
-                        count: chips[i].$3,
-                        selected: _group == chips[i].$1,
-                        color: chips[i].$1 == null || chips[i].$1 == 'none'
-                            ? AppColors.primary
-                            : store.groupById(chips[i].$1)?.color ?? AppColors.primary,
-                        onTap: () => _setGroup(chips[i].$1),
-                      ).animate(delay: (40 * i).ms).fadeIn().slideX(begin: .4, end: 0, curve: Motion.emphasized),
-                    ),
-                  ),
-                ],
-              ),
-            ).animate().fadeIn(duration: 300.ms).slideY(begin: -.2, end: 0, curve: Motion.emphasized),
-            Expanded(
-              child: RefreshIndicator(
-                color: AppColors.primary,
-                onRefresh: store.refresh,
-                child: ListView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: EdgeInsets.fromLTRB(16, 6, 16, selected.isEmpty ? 96 : 120),
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(context.l10n.navDatabase, style: AppText.h1),
-                            Text(context.l10n.numbersFound(list.length), style: AppText.bodyMuted),
-                          ],
-                        ),
-                      ),
-                      AppButton(
-                        label: context.l10n.importAction,
-                        icon: Icons.upload_file_rounded,
-                        variant: AppButtonVariant.outline,
-                        onPressed: () => context.go('/numbers/import'),
-                      ),
-                    ],
-                  ).enter(context),
-                  const SizedBox(height: 14),
-                  if (shown.isEmpty) _empty(store),
-                  for (var i = 0; i < shown.length; i++)
-                    Padding(
-                      key: ValueKey('m-${shown[i].id}-$_q-$_group'),
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: _ContactCard(
-                        contact: shown[i],
-                        group: store.groupById(shown[i].groupId),
-                        selected: selected.contains(shown[i].id),
-                        selectionMode: selected.isNotEmpty,
-                        onSelect: () => store.toggleSelect(shown[i].id),
-                        onEdit: () => context.go('/numbers/${shown[i].id}'),
-                        onDelete: () => _deleteOne(shown[i]),
-                      ),
-                    ).enterItem(context, i % _mobileChunk),
-                  if (shown.length < list.length)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: AppButton(
-                        label: context.l10n.loadMore(list.length - shown.length),
-                        icon: Icons.expand_more_rounded,
-                        variant: AppButtonVariant.soft,
-                        size: AppButtonSize.lg,
-                        expand: true,
-                        onPressed: () => setState(() => _visible += _mobileChunk),
+    return ColoredBox(
+      color: MobileUi.bg,
+      child: Stack(
+        children: [
+          Column(
+            children: [
+              MobileHeader(
+                title: l.navDatabase,
+                subtitle: l.numbersSummary(Fmt.number(store.totalNumbers), '${store.groups.length}'),
+                action: Material(
+                  color: Colors.white.withValues(alpha: .14),
+                  shape: StadiumBorder(side: BorderSide(color: Colors.white.withValues(alpha: .26))),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () => context.go('/numbers/import'),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(AppIcons.uploadFileRounded, color: Colors.white, size: 17),
+                          const SizedBox(width: 6),
+                          Text(
+                            l.importAction,
+                            style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700),
+                          ),
+                        ],
                       ),
                     ),
-                ],
+                  ),
+                ),
+                bottom: TextField(
+                  controller: _search,
+                  onChanged: (v) => setState(() {
+                    _q = v;
+                    _visible = _mobileChunk;
+                  }),
+                  textInputAction: TextInputAction.search,
+                  style: const TextStyle(color: MobileUi.ink, fontSize: 14.5),
+                  decoration: InputDecoration(
+                    hintText: l.searchHint,
+                    hintStyle: const TextStyle(color: MobileUi.muted, fontSize: 14),
+                    isDense: true,
+                    filled: true,
+                    fillColor: Colors.white,
+                    contentPadding: const EdgeInsets.symmetric(vertical: 13),
+                    prefixIcon: const Icon(AppIcons.searchRounded, size: 19, color: MobileUi.blue),
+                    suffixIcon: _q.isEmpty
+                        ? null
+                        : IconButton(
+                            icon: const Icon(AppIcons.closeRounded, size: 17),
+                            tooltip: l.clearFilter,
+                            onPressed: () => setState(() {
+                              _search.clear();
+                              _q = '';
+                            }),
+                          ),
+                    border: noBorder(),
+                    enabledBorder: noBorder(),
+                    focusedBorder: noBorder(),
+                  ),
                 ),
               ),
-            ),
-          ],
-        ),
-        PositionedDirectional(
-          end: 16,
-          start: selected.isEmpty ? null : 16,
-          bottom: 16,
-          child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 380),
-            switchInCurve: Motion.emphasized,
-            transitionBuilder: (c, a) => SlideTransition(
-              position: Tween(begin: const Offset(0, 1.4), end: Offset.zero).animate(a),
-              child: FadeTransition(opacity: a, child: c),
-            ),
-            child: selected.isEmpty
-                ? _Fab(key: const ValueKey('fab'), onTap: () => context.go('/numbers/add'))
-                : _MobileSelectionBar(
-                    key: const ValueKey('sel'),
-                    count: selected.length,
-                    onClear: store.clearSelection,
-                    onSend: () => context.go('/send?to=selected'),
-                    onDelete: _deleteSelected,
+              SizedBox(
+                height: 62,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                  itemCount: chips.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 8),
+                  itemBuilder: (_, i) => MobileChip(
+                    label: chips[i].$2,
+                    count: Fmt.number(chips[i].$3),
+                    selected: _group == chips[i].$1,
+                    onTap: () => _setGroup(chips[i].$1),
                   ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(18, 0, 6, 0),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        l.numbersFound(list.length),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: MobileUi.muted, fontSize: 12.5, fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                    PopupMenuButton<_Sort>(
+                      tooltip: l.sort,
+                      initialValue: _sort,
+                      onSelected: (v) => setState(() => _sort = v),
+                      itemBuilder: (_) => [
+                        PopupMenuItem(value: _Sort.newest, child: Text(l.sortNewest)),
+                        PopupMenuItem(value: _Sort.oldest, child: Text(l.sortOldest)),
+                        PopupMenuItem(value: _Sort.nameAz, child: Text(l.sortName)),
+                      ],
+                      child: const Padding(
+                        padding: EdgeInsets.all(10),
+                        child: Icon(AppIcons.sortRounded, size: 20, color: MobileUi.blue),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: list.isEmpty
+                          ? null
+                          : () => store.setSelection(list.map((c) => c.id), !allSelected),
+                      style: TextButton.styleFrom(foregroundColor: MobileUi.blue),
+                      child: Text(
+                        allSelected ? l.clearSelection : l.selectAll,
+                        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: RefreshIndicator(
+                  color: MobileUi.blue,
+                  onRefresh: store.refresh,
+                  child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: EdgeInsets.fromLTRB(14, 2, 14, selected.isEmpty ? 100 : 120),
+                    children: [
+                      if (list.isEmpty) _empty(store),
+                      for (var i = 0; i < shown.length; i++)
+                        Padding(
+                          key: ValueKey('m-${shown[i].id}-$_group'),
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: _ContactCard(
+                            contact: shown[i],
+                            group: store.groupById(shown[i].groupId),
+                            selected: selected.contains(shown[i].id),
+                            selectionMode: selected.isNotEmpty,
+                            onSelect: () => store.toggleSelect(shown[i].id),
+                            onSend: () {
+                              store
+                                ..clearSelection()
+                                ..toggleSelect(shown[i].id);
+                              context.go('/send?to=selected');
+                            },
+                            onEdit: () => context.go('/numbers/${shown[i].id}'),
+                            onDelete: () => _deleteOne(shown[i]),
+                          ),
+                        ).enterItem(context, i % _mobileChunk),
+                      if (shown.length < list.length)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: AppButton(
+                            label: l.loadMore(list.length - shown.length),
+                            icon: AppIcons.expandMoreRounded,
+                            variant: AppButtonVariant.soft,
+                            size: AppButtonSize.lg,
+                            expand: true,
+                            onPressed: () => setState(() => _visible += _mobileChunk),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ),
-        ),
-      ],
+          PositionedDirectional(
+            start: 14,
+            end: 14,
+            bottom: 30,
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 250),
+              child: selected.isEmpty
+                  ? Align(
+                      key: const ValueKey('fab'),
+                      alignment: AlignmentDirectional.bottomEnd,
+                      child: _Fab(onTap: () => context.go('/numbers/add')),
+                    )
+                  : _MobileSelectionBar(
+                      key: const ValueKey('bar'),
+                      count: selected.length,
+                      onClear: store.clearSelection,
+                      onSend: () => context.go('/send?to=selected'),
+                      onDelete: _deleteSelected,
+                    ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
-
-// ─────────────────────────── Pieces ───────────────────────────
 
 class _TableRow extends StatefulWidget {
   const _TableRow({
@@ -594,13 +663,13 @@ class _TableRowState extends State<_TableRow> {
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
                     AppIconButton(
-                      icon: Icons.edit_outlined,
+                      icon: AppIcons.editOutlined,
                       tooltip: context.l10n.edit,
                       hoverColor: AppColors.primary,
                       onPressed: widget.onEdit,
                     ),
                     AppIconButton(
-                      icon: Icons.delete_outline_rounded,
+                      icon: AppIcons.deleteOutlineRounded,
                       tooltip: context.l10n.delete,
                       hoverColor: AppColors.danger,
                       onPressed: widget.onDelete,
@@ -616,6 +685,7 @@ class _TableRowState extends State<_TableRow> {
   }
 }
 
+/// One number. Tap to edit, tap the avatar (or long-press) to select.
 class _ContactCard extends StatelessWidget {
   const _ContactCard({
     required this.contact,
@@ -623,6 +693,7 @@ class _ContactCard extends StatelessWidget {
     required this.selected,
     required this.selectionMode,
     required this.onSelect,
+    required this.onSend,
     required this.onEdit,
     required this.onDelete,
   });
@@ -632,70 +703,124 @@ class _ContactCard extends StatelessWidget {
   final bool selected;
   final bool selectionMode;
   final VoidCallback onSelect;
+  final VoidCallback onSend;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
     final c = contact;
-    return GestureDetector(
+    final l = context.l10n;
+    final color = group?.color ?? MobileUi.blue;
+    final words = c.name.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+    final initials = words.take(2).map((w) => w.characters.first.toUpperCase()).join();
+    // A contact saved without a name is named after its number.
+    final named = RegExp(r'[^0-9+\- ]').hasMatch(c.name);
+
+    PopupMenuItem<VoidCallback> item(IconData icon, String label, VoidCallback run, [Color color = MobileUi.ink]) =>
+        PopupMenuItem(
+          value: run,
+          child: Row(
+            children: [
+              Icon(icon, size: 18, color: color),
+              const SizedBox(width: 10),
+              Text(label, style: TextStyle(color: color, fontWeight: FontWeight.w600, fontSize: 14)),
+            ],
+          ),
+        );
+
+    return MobileCard(
+      selected: selected,
+      onTap: selectionMode ? onSelect : onEdit,
       onLongPress: onSelect,
-      child: AppCard(
-        onTap: selectionMode ? onSelect : onEdit,
-        padding: const EdgeInsets.fromLTRB(14, 14, 6, 14),
-        color: selected ? AppColors.primaryTint : null,
-        borderColor: selected ? AppColors.primary : null,
-        child: Row(
-          children: [
-            // Always-visible checkbox, mirroring the desktop table row, so
-            // selection is discoverable without long-press/avatar tricks.
-            // Its tap wins the gesture arena over the card's tap (same as
-            // the avatar and icon buttons below), so it only toggles
-            // selection and never opens Edit.
-            SizedBox(
-              width: 40,
-              child: Checkbox(value: selected, onChanged: (_) => onSelect()),
-            ),
-            const SizedBox(width: 6),
-            GestureDetector(
+      padding: const EdgeInsetsDirectional.fromSTEB(12, 10, 4, 10).resolve(Directionality.of(context)),
+      child: Row(
+        children: [
+          Semantics(
+            button: true,
+            selected: selected,
+            label: l.selectContact(c.name),
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
               onTap: onSelect,
-              child: InitialsAvatar(name: c.name, size: 48),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    c.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppText.bodyStrong.copyWith(fontSize: 16.5),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    Phone.format(c.phone),
-                    style: AppText.mono.copyWith(fontWeight: FontWeight.w500, color: AppColors.textMuted),
-                  ),
-                  const SizedBox(height: 8),
-                  GroupBadge(group: group),
-                ],
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                width: 46,
+                height: 46,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: selected ? MobileUi.blue : color.withValues(alpha: .11),
+                  borderRadius: BorderRadius.circular(15),
+                ),
+                child: selected
+                    ? const Icon(AppIcons.checkRounded, color: Colors.white, size: 21)
+                    : named
+                    ? Text(initials, style: TextStyle(color: color, fontSize: 15, fontWeight: FontWeight.w800))
+                    : Icon(AppIcons.personRounded, color: color, size: 21),
               ),
             ),
-            Column(
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                AppIconButton(icon: Icons.edit_outlined, tooltip: context.l10n.edit, size: 48, onPressed: onEdit),
-                AppIconButton(
-                  icon: Icons.delete_outline_rounded,
-                  tooltip: context.l10n.delete,
-                  size: 48,
-                  hoverColor: AppColors.danger,
-                  onPressed: onDelete,
+                Text(
+                  c.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: MobileUi.ink, fontSize: 14.5, fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 3),
+                Row(
+                  children: [
+                    Text(
+                      Phone.format(c.phone),
+                      textDirection: TextDirection.ltr,
+                      style: const TextStyle(
+                        color: MobileUi.muted,
+                        fontSize: 12.5,
+                        fontFeatures: [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                    if (group != null) ...[
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: color.withValues(alpha: .10),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            group!.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: color, fontSize: 10.5, fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               ],
             ),
-          ],
-        ),
+          ),
+          IconButton(
+            tooltip: l.navSend,
+            onPressed: onSend,
+            style: IconButton.styleFrom(backgroundColor: MobileUi.tint, minimumSize: const Size(40, 40)),
+            icon: const Icon(AppIcons.sendRounded, size: 18, color: MobileUi.blue),
+          ),
+          PopupMenuButton<VoidCallback>(
+            onSelected: (run) => run(),
+            icon: const Icon(AppIcons.moreVertRounded, size: 20, color: MobileUi.muted),
+            itemBuilder: (_) => [
+              item(AppIcons.editOutlined, l.edit, onEdit),
+              item(AppIcons.deleteOutlineRounded, l.delete, onDelete, AppColors.danger),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -731,7 +856,7 @@ class _SelectionBar extends StatelessWidget {
           const Spacer(),
           AppButton(
             label: context.l10n.sendSmsShort,
-            icon: Icons.send_rounded,
+            icon: AppIcons.sendRounded,
             variant: AppButtonVariant.primary,
             size: AppButtonSize.sm,
             onPressed: onSend,
@@ -739,7 +864,7 @@ class _SelectionBar extends StatelessWidget {
           const SizedBox(width: 10),
           AppButton(
             label: context.l10n.delete,
-            icon: Icons.delete_outline_rounded,
+            icon: AppIcons.deleteOutlineRounded,
             variant: AppButtonVariant.dangerOutline,
             size: AppButtonSize.sm,
             onPressed: onDelete,
@@ -777,7 +902,7 @@ class _MobileSelectionBar extends StatelessWidget {
           IconButton(
             tooltip: context.l10n.clearSelection,
             onPressed: onClear,
-            icon: const Icon(Icons.close_rounded, color: Colors.white),
+            icon: const Icon(AppIcons.closeRounded, color: Colors.white),
           ),
           Expanded(
             child: Text(
@@ -788,10 +913,10 @@ class _MobileSelectionBar extends StatelessWidget {
           IconButton(
             tooltip: context.l10n.delete,
             onPressed: onDelete,
-            icon: const Icon(Icons.delete_outline_rounded, color: Color(0xFFFCA5A5)),
+            icon: const Icon(AppIcons.deleteOutlineRounded, color: Color(0xFFFCA5A5)),
           ),
           const SizedBox(width: 4),
-          AppButton(label: context.l10n.sendSmsShort, icon: Icons.send_rounded, onPressed: onSend),
+          AppButton(label: context.l10n.sendSmsShort, icon: AppIcons.sendRounded, onPressed: onSend),
         ],
       ),
     );
@@ -799,7 +924,7 @@ class _MobileSelectionBar extends StatelessWidget {
 }
 
 class _Fab extends StatelessWidget {
-  const _Fab({super.key, required this.onTap});
+  const _Fab({required this.onTap});
   final VoidCallback onTap;
 
   @override
@@ -817,7 +942,7 @@ class _Fab extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.person_add_alt_1_rounded, color: Colors.white),
+            Icon(AppIcons.personAddAlt1Rounded, color: Colors.white),
             SizedBox(width: 10),
             Text(
               context.l10n.navAddNumber,
@@ -856,14 +981,14 @@ class _Pager extends StatelessWidget {
     return Row(
       children: [
         AppIconButton(
-          icon: Icons.chevron_left_rounded,
+          icon: AppIcons.chevronLeftRounded,
           tooltip: context.l10n.prev,
           onPressed: page > 0 ? () => onPage(page - 1) : null,
           color: page > 0 ? AppColors.text : AppColors.disabledFg,
         ),
         ...widgets,
         AppIconButton(
-          icon: Icons.chevron_right_rounded,
+          icon: AppIcons.chevronRightRounded,
           tooltip: context.l10n.next,
           onPressed: page < pages - 1 ? () => onPage(page + 1) : null,
           color: page < pages - 1 ? AppColors.text : AppColors.disabledFg,

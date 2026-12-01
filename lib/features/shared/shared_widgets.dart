@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
+import '../../core/theme/app_icons.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/badges.dart';
 import '../../data/models.dart';
@@ -34,25 +35,25 @@ class StatusBadge extends StatelessWidget {
       DeliveryStatus.sent => Pill(
         label: context.l10n.statusSent,
         color: AppColors.success,
-        icon: Icons.check_rounded,
+        icon: AppIcons.checkRounded,
         large: large,
       ),
       DeliveryStatus.failed => Pill(
         label: context.l10n.statusFailed,
         color: AppColors.danger,
-        icon: Icons.close_rounded,
+        icon: AppIcons.closeRounded,
         large: large,
       ),
       DeliveryStatus.unconfirmed => Pill(
         label: context.l10n.statusUnconfirmed,
         color: AppColors.warning,
-        icon: Icons.help_outline_rounded,
+        icon: AppIcons.helpOutlineRounded,
         large: large,
       ),
       DeliveryStatus.pending => Pill(
         label: context.l10n.statusPending,
         color: AppColors.pending,
-        icon: Icons.schedule_rounded,
+        icon: AppIcons.scheduleRounded,
         large: large,
       ),
       DeliveryStatus.sending => Pill(
@@ -67,14 +68,14 @@ class StatusBadge extends StatelessWidget {
 }
 
 ({IconData icon, Color color}) activityStyle(ActivityKind k) => switch (k) {
-  ActivityKind.contactAdded => (icon: Icons.person_add_alt_1_rounded, color: AppColors.primary),
-  ActivityKind.contactEdited => (icon: Icons.edit_rounded, color: AppColors.cyan),
-  ActivityKind.contactDeleted => (icon: Icons.delete_rounded, color: AppColors.danger),
-  ActivityKind.imported => (icon: Icons.upload_file_rounded, color: AppColors.orange),
-  ActivityKind.campaign => (icon: Icons.send_rounded, color: AppColors.success),
-  ActivityKind.group => (icon: Icons.folder_shared_rounded, color: AppColors.teal),
-  ActivityKind.gateway => (icon: Icons.phonelink_ring_rounded, color: AppColors.violet),
-  ActivityKind.settings => (icon: Icons.settings_rounded, color: AppColors.textMuted),
+  ActivityKind.contactAdded => (icon: AppIcons.personAddAlt1Rounded, color: AppColors.primary),
+  ActivityKind.contactEdited => (icon: AppIcons.editRounded, color: AppColors.cyan),
+  ActivityKind.contactDeleted => (icon: AppIcons.deleteRounded, color: AppColors.danger),
+  ActivityKind.imported => (icon: AppIcons.uploadFileRounded, color: AppColors.orange),
+  ActivityKind.campaign => (icon: AppIcons.sendRounded, color: AppColors.success),
+  ActivityKind.group => (icon: AppIcons.folderSharedRounded, color: AppColors.teal),
+  ActivityKind.gateway => (icon: AppIcons.phonelinkRingRounded, color: AppColors.violet),
+  ActivityKind.settings => (icon: AppIcons.settingsRounded, color: AppColors.textMuted),
 };
 
 class ActivityTile extends StatelessWidget {

@@ -58,7 +58,7 @@ create table if not exists public.delivery_logs (
   phone       text not null,
   status      text not null default 'pending'
               check (status in ('pending', 'sending', 'sent', 'failed', 'unconfirmed')),
-  reason      text check (reason in ('networkBusy', 'numberOff', 'timeout', 'lowBalance', 'notExist', 'stopped', 'noPermission', 'noSim', 'limitReached')),
+  reason      text check (reason in ('networkBusy', 'numberOff', 'timeout', 'lowBalance', 'notExist', 'stopped', 'noPermission', 'noSim', 'limitReached', 'radioOff', 'noService', 'carrierRejected', 'deviceLimit')),
   sent_at     timestamptz,
   position    int not null default 0,
   -- Sender stamp, written by the gateway phone at send time: which
@@ -67,7 +67,9 @@ create table if not exists public.delivery_logs (
   -- report a SIM's own number, so it is never auto-filled).
   gateway_device text,
   sim_slot       int,
-  sender_number  text
+  sender_number  text,
+  -- The phone radio's raw result code for a failed send.
+  error_code     text
 );
 create index if not exists delivery_logs_campaign_idx on public.delivery_logs (campaign_id, position);
 create index if not exists delivery_logs_contact_idx on public.delivery_logs (contact_id);
@@ -121,6 +123,13 @@ insert into public.gateway (id) values (1) on conflict (id) do nothing;
 -- token of the one active gateway run (single gateway; the newest
 -- connect wins and the previous gateway stops itself).
 alter table public.gateway add column if not exists owner_id text;
+
+alter table public.gateway add column if not exists device_id text;
+
+-- Sender numbers (max 3 per account), new failure reasons and instant
+-- sending: run supabase/gateway_senders.sql after this file.
+--   sender_numbers: id, user_id, number, sim_slot, carrier, device_id,
+--                   device_name, created_at
 
 -- ─────────────────────────── Row Level Security ───────────────────────────
 -- Shared admin account: any signed-in user has full access; anonymous has none.

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
+import '../theme/app_icons.dart';
 import '../layout/responsive.dart';
 import '../motion/motion.dart';
 import '../theme/app_colors.dart';
@@ -100,7 +101,7 @@ Future<bool> showConfirmDialog(
   required String message,
   String? confirmLabel,
   String? cancelLabel,
-  IconData icon = Icons.delete_outline_rounded,
+  IconData icon = AppIcons.deleteOutlineRounded,
   bool destructive = true,
 }) async {
   final result = await showAppModal<bool>(
@@ -228,7 +229,7 @@ class ModalHeader extends StatelessWidget {
         if (!context.isMobile)
           IconButton(
             onPressed: () => Navigator.of(context).maybePop(),
-            icon: const Icon(Icons.close_rounded),
+            icon: const Icon(AppIcons.closeRounded),
             color: AppColors.textMuted,
             tooltip: context.l10n.close,
           ),

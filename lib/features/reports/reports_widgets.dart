@@ -42,7 +42,7 @@ class _ExportButton extends StatelessWidget {
       ),
       icon: loading
           ? const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-          : const Icon(Icons.file_download_outlined, size: 20),
+          : const Icon(AppIcons.fileDownloadOutlined, size: 20),
       label: Text(context.l10n.rptExportCsv),
     );
   }
@@ -197,7 +197,7 @@ class _Heading extends StatelessWidget {
                 ],
               ),
             ),
-            Icon(Icons.tune_rounded, color: color.withValues(alpha: .9), size: 22),
+            Icon(AppIcons.tuneRounded, color: color.withValues(alpha: .9), size: 22),
           ],
         ),
       ),
@@ -271,13 +271,13 @@ class _Stats extends StatelessWidget {
 
     return Row(
       children: [
-        card(_Status.all, context.l10n.total, rows.length, Icons.bar_chart_rounded, _blue, Colors.white),
+        card(_Status.all, context.l10n.total, rows.length, AppIcons.barChartRounded, _blue, Colors.white),
         const SizedBox(width: 8),
         card(
           _Status.sent,
           context.l10n.statusSent,
           count(DeliveryStatus.sent),
-          Icons.check_rounded,
+          AppIcons.checkRounded,
           const Color(0xFF0E9F4F),
           const Color(0xFFF0FBF4),
         ),
@@ -286,7 +286,7 @@ class _Stats extends StatelessWidget {
           _Status.failed,
           context.l10n.statusFailed,
           count(DeliveryStatus.failed),
-          Icons.close_rounded,
+          AppIcons.closeRounded,
           const Color(0xFFDC1F2E),
           const Color(0xFFFFF1F2),
         ),
@@ -319,7 +319,7 @@ class _SectionTitle extends StatelessWidget {
             child: Row(
               children: [
                 Text(action, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
-                const Icon(Icons.chevron_right_rounded, size: 20),
+                const Icon(AppIcons.chevronRightRounded, size: 20),
               ],
             ),
           ),
@@ -390,7 +390,7 @@ class _CampaignCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  const Icon(Icons.calendar_month_outlined, size: 22, color: _ink),
+                  const Icon(AppIcons.calendarMonthOutlined, size: 22, color: _ink),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(
@@ -510,14 +510,14 @@ class _CampaignPanel extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 6),
-          _SheetHeader(icon: Icons.campaign_rounded, title: context.l10n.rptCampaignDetail, onClose: onClose),
+          _SheetHeader(icon: AppIcons.campaignRounded, title: context.l10n.rptCampaignDetail, onClose: onClose),
           const SizedBox(height: 4),
           Wrap(
             spacing: 14,
             runSpacing: 6,
             children: [
-              meta(Icons.people_outline_rounded, context.l10n.rptAudience(Fmt.number(c.total))),
-              meta(Icons.calendar_today_outlined, Fmt.dateTime(c.createdAt)),
+              meta(AppIcons.peopleOutlineRounded, context.l10n.rptAudience(Fmt.number(c.total))),
+              meta(AppIcons.calendarTodayOutlined, Fmt.dateTime(c.createdAt)),
             ],
           ),
           const SizedBox(height: 12),
@@ -542,7 +542,7 @@ class _CampaignPanel extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 14),
-          _BlueButton(label: context.l10n.rptRetryFailed, icon: Icons.sync_rounded, onPressed: onRetry),
+          _BlueButton(label: context.l10n.rptRetryFailed, icon: AppIcons.syncRounded, onPressed: onRetry),
         ],
       ),
     );
@@ -610,7 +610,7 @@ class _LogTile extends StatelessWidget {
               width: 38,
               height: 38,
               decoration: const BoxDecoration(color: Color(0xFFE3ECFF), shape: BoxShape.circle),
-              child: const Icon(Icons.person_rounded, color: _blue, size: 23),
+              child: const Icon(AppIcons.personRounded, color: _blue, size: 23),
             ),
             const SizedBox(width: 14),
             Expanded(
@@ -685,7 +685,7 @@ class _SheetHeader extends StatelessWidget {
           ),
         ),
         IconButton(
-          icon: const Icon(Icons.close_rounded),
+          icon: const Icon(AppIcons.closeRounded),
           color: _ink,
           tooltip: context.l10n.close,
           onPressed: onClose ?? () => Navigator.of(context).pop(),
@@ -792,7 +792,7 @@ class _PillMenu<T> extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 12),
-            const Icon(Icons.keyboard_arrow_down_rounded, color: _ink, size: 22),
+            const Icon(AppIcons.keyboardArrowDownRounded, color: _ink, size: 22),
           ],
         ),
       ),
@@ -963,7 +963,7 @@ class _Pager extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        arrow(Icons.chevron_left_rounded, context.l10n.prev, page - 1),
+        arrow(AppIcons.chevronLeftRounded, context.l10n.prev, page - 1),
         for (var i = first; i < last; i++)
           button(
             tooltip: context.l10n.pageOf(i + 1, pages),
@@ -974,7 +974,7 @@ class _Pager extends StatelessWidget {
               style: TextStyle(color: i == page ? Colors.white : _ink, fontSize: 14, fontWeight: FontWeight.w600),
             ),
           ),
-        arrow(Icons.chevron_right_rounded, context.l10n.next, page + 1),
+        arrow(AppIcons.chevronRightRounded, context.l10n.next, page + 1),
       ],
     );
   }

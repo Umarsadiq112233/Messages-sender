@@ -3,6 +3,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:intl/intl.dart';
 
+import '../theme/app_icons.dart';
 import '../layout/responsive.dart';
 import '../motion/motion.dart';
 import '../theme/app_colors.dart';
@@ -167,10 +168,10 @@ class InfoBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (color, soft, defIcon) = switch (tone) {
-      BannerTone.info => (AppColors.primary, AppColors.primaryTint, Icons.info_outline_rounded),
-      BannerTone.success => (AppColors.success, const Color(0xFFF0FDF4), Icons.check_circle_outline_rounded),
-      BannerTone.warning => (AppColors.warningDark, const Color(0xFFFFFBEB), Icons.warning_amber_rounded),
-      BannerTone.danger => (AppColors.danger, const Color(0xFFFEF2F2), Icons.error_outline_rounded),
+      BannerTone.info => (AppColors.primary, AppColors.primaryTint, AppIcons.infoOutlineRounded),
+      BannerTone.success => (AppColors.success, const Color(0xFFF0FDF4), AppIcons.checkCircleOutlineRounded),
+      BannerTone.warning => (AppColors.warningDark, const Color(0xFFFFFBEB), AppIcons.warningAmberRounded),
+      BannerTone.danger => (AppColors.danger, const Color(0xFFFEF2F2), AppIcons.errorOutlineRounded),
     };
     return Container(
       padding: const EdgeInsets.all(14),
@@ -376,7 +377,7 @@ class FilterChipX extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (checkWhenSelected && selected) ...[
-                const Icon(Icons.check_rounded, size: 17, color: Colors.white),
+                const Icon(AppIcons.checkRounded, size: 17, color: Colors.white),
                 const SizedBox(width: 6),
               ],
               ConstrainedBox(

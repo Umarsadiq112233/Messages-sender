@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
+import '../../core/theme/app_icons.dart';
 import '../../core/layout/responsive.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/app_button.dart';
@@ -76,7 +77,7 @@ class _GroupNameFormState extends State<_GroupNameForm> {
           ModalHeader(
             title: editing ? context.l10n.renameGroup : context.l10n.newGroupTitle,
             subtitle: editing ? context.l10n.currentName(widget.group!.name) : context.l10n.newGroupSub,
-            icon: editing ? Icons.drive_file_rename_outline_rounded : Icons.create_new_folder_rounded,
+            icon: editing ? AppIcons.driveFileRenameOutlineRounded : AppIcons.createNewFolderRounded,
           ),
           const SizedBox(height: 22),
           AppTextField(
@@ -84,7 +85,7 @@ class _GroupNameFormState extends State<_GroupNameForm> {
             controller: _c,
             autofocus: !context.isMobile,
             hint: context.l10n.groupNameHint,
-            icon: Icons.folder_outlined,
+            icon: AppIcons.folderOutlined,
             errorText: _error,
             textInputAction: TextInputAction.done,
             onChanged: (_) {
@@ -101,7 +102,7 @@ class _GroupNameFormState extends State<_GroupNameForm> {
                 for (final (i, s) in suggestions.indexed)
                   ActionChip(
                     label: Text(s),
-                    avatar: const Icon(Icons.add_rounded, size: 16),
+                    avatar: const Icon(AppIcons.addRounded, size: 16),
                     backgroundColor: AppColors.primaryTint,
                     side: BorderSide.none,
                     labelStyle: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w600),
@@ -129,7 +130,7 @@ class _GroupNameFormState extends State<_GroupNameForm> {
                 flex: context.isMobile ? 1 : 0,
                 child: AppButton(
                   label: editing ? context.l10n.save : context.l10n.create,
-                  icon: editing ? Icons.check_rounded : Icons.add_rounded,
+                  icon: editing ? AppIcons.checkRounded : AppIcons.addRounded,
                   size: context.isMobile ? AppButtonSize.lg : AppButtonSize.md,
                   expand: context.isMobile,
                   onPressed: _submit,

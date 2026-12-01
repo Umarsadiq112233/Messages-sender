@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/theme/app_icons.dart';
 import '../../core/layout/responsive.dart';
 import '../../core/motion/motion.dart';
 import '../../core/theme/app_colors.dart';
@@ -15,6 +16,7 @@ import '../../core/widgets/brand.dart';
 import '../../data/app_store.dart';
 import 'nav_items.dart';
 import '../../features/language/language_picker.dart';
+import '../../features/gateway/gateway_setup.dart';
 import '../../l10n/l10n.dart';
 
 /// Shared layout for every signed-in screen.
@@ -29,15 +31,18 @@ class AppShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final size = context.screenSize;
-    // Reports draws its own blue header (mobile) and blue sidebar (wide).
+    // Reports draws its own blue header (mobile) and blue sidebar (wide);
+    // Home draws its own blue header on mobile.
     final reports = location == Nav.reports.path;
+    final ownHeader =
+        reports || location == Nav.send.path || location == Nav.dashboard.path || location == Nav.numbers.path;
     if (size == ScreenSize.mobile) {
       final sub = Nav.isSubPage(location);
       return Scaffold(
         backgroundColor: AppColors.bg,
         // Compose draws its own header (title + connection pill).
-        appBar: location == Nav.send.path || reports ? null : _MobileTopBar(location: location),
-        body: child,
+        appBar: ownHeader ? null : _MobileTopBar(location: location),
+        body: GatewayOnboarding(child: child),
         bottomNavigationBar: sub ? null : _BottomNav(location: location),
       );
     }
@@ -69,7 +74,7 @@ Future<void> confirmLogout(BuildContext context) async {
     title: context.l10n.logoutTitle,
     message: context.l10n.logoutMessage,
     confirmLabel: context.l10n.logoutConfirm,
-    icon: Icons.logout_rounded,
+    icon: AppIcons.logoutRounded,
     destructive: false,
   );
   if (!ok || !context.mounted) return;
@@ -354,7 +359,7 @@ class _GatewayMini extends StatelessWidget {
         child: Tooltip(
           message: g.connected ? context.l10n.gatewayOnlineLower : context.l10n.gatewayOfflineLower,
           child: AppIconButton(
-            icon: Icons.phonelink_ring_rounded,
+            icon: AppIcons.phonelinkRingRounded,
             color: color,
             onPressed: () => context.go('/gateway'),
             badge: Container(
@@ -381,7 +386,7 @@ class _GatewayMini extends StatelessWidget {
         shadow: false,
         child: Row(
           children: [
-            Icon(Icons.phonelink_ring_rounded, color: color, size: 22),
+            Icon(AppIcons.phonelinkRingRounded, color: color, size: 22),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
@@ -437,7 +442,7 @@ class _UserRow extends StatelessWidget {
                   ),
                 ),
                 AppIconButton(
-                  icon: Icons.logout_rounded,
+                  icon: AppIcons.logoutRounded,
                   tooltip: context.l10n.logout,
                   hoverColor: AppColors.danger,
                   onPressed: () => confirmLogout(context),
@@ -483,7 +488,7 @@ class _BlueSidebar extends StatelessWidget {
             padding: EdgeInsets.zero,
             children: [
               const SizedBox(height: 24),
-              const Icon(Icons.send_rounded, color: Colors.white, size: 44),
+              const Icon(AppIcons.sendRounded, color: Colors.white, size: 44),
               if (!collapsed) ...[
                 const SizedBox(height: 10),
                 const Text(
@@ -573,7 +578,7 @@ class _DesktopTopBar extends StatelessWidget {
             if (sub) ...[
               const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 6),
-                child: Icon(Icons.chevron_right_rounded, color: AppColors.textSubtle),
+                child: Icon(AppIcons.chevronRightRounded, color: AppColors.textSubtle),
               ),
               Flexible(child: _Crumb(label: navTitle(context.l10n, location), strong: true)),
             ],
@@ -606,7 +611,7 @@ class _DesktopTopBar extends StatelessWidget {
               children: [
                 InitialsAvatar(name: store.displayName, size: 40, color: AppColors.primary),
                 const SizedBox(width: 6),
-                const Icon(Icons.keyboard_arrow_down_rounded, color: AppColors.textMuted),
+                const Icon(AppIcons.keyboardArrowDownRounded, color: AppColors.textMuted),
               ],
             ),
           ),
@@ -689,7 +694,7 @@ class _QuickSearchState extends State<_QuickSearch> {
           hintStyle: const TextStyle(fontSize: 15, color: AppColors.textSubtle),
           contentPadding: EdgeInsets.zero,
           fillColor: AppColors.bg,
-          prefixIcon: const Icon(Icons.search_rounded, size: 20),
+          prefixIcon: const Icon(AppIcons.searchRounded, size: 20),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
             borderSide: const BorderSide(color: Colors.transparent),
@@ -803,15 +808,15 @@ class _ProfileMenu extends StatelessWidget {
           ),
         ),
         const PopupMenuDivider(),
-        _menuItem('/settings', Icons.settings_outlined, context.l10n.navSettings),
-        _menuItem('/gateway', Icons.phonelink_ring_outlined, context.l10n.gatewayDevice),
+        _menuItem('/settings', AppIcons.settingsOutlined, context.l10n.navSettings),
+        _menuItem('/gateway', AppIcons.phonelinkRingOutlined, context.l10n.gatewayDevice),
         _menuItem(
           'language',
-          Icons.translate_rounded,
+          AppIcons.translateRounded,
           '${context.l10n.language} · ${LanguageController.instance.value.nativeName}',
         ),
         const PopupMenuDivider(),
-        _menuItem('logout', Icons.logout_rounded, context.l10n.logout, color: AppColors.danger),
+        _menuItem('logout', AppIcons.logoutRounded, context.l10n.logout, color: AppColors.danger),
       ],
       child: child,
     );
@@ -855,7 +860,7 @@ class _MobileTopBar extends StatelessWidget implements PreferredSizeWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               AppIconButton(
-                icon: Icons.arrow_back_rounded,
+                icon: AppIcons.arrowBackRounded,
                 tooltip: context.l10n.backTooltip,
                 color: AppColors.text,
                 size: 48,
@@ -923,7 +928,7 @@ class _MobileTopBar extends StatelessWidget implements PreferredSizeWidget {
                   ),
                 ).animate().scale(begin: const Offset(.6, .6), curve: Curves.easeOutBack),
               AppIconButton(
-                icon: Icons.phonelink_ring_rounded,
+                icon: AppIcons.phonelinkRingRounded,
                 tooltip: g.connected ? context.l10n.gatewayOnlineLower : context.l10n.gatewayOfflineLower,
                 color: g.connected ? AppColors.textMuted : AppColors.danger,
                 size: 48,
@@ -989,7 +994,7 @@ class _BottomNav extends StatelessWidget {
               _BottomItem(label: context.l10n.navReports, item: Nav.reports, active: idx == 3),
               _BottomItem(
                 label: context.l10n.navMore,
-                item: NavItem(context.l10n.navMore, Icons.grid_view_outlined, Icons.grid_view_rounded, ''),
+                item: NavItem(context.l10n.navMore, AppIcons.gridViewOutlined, AppIcons.gridViewRounded, ''),
                 active: idx == 4,
                 onTap: () => showAppMenu(context),
               ),
@@ -1018,8 +1023,8 @@ void showAppMenu(BuildContext context, {bool full = false}) {
         (Nav.queue.activeIcon, context.l10n.navQueue, '/queue', AppColors.success),
         (Nav.gateway.activeIcon, context.l10n.navGateway, '/gateway', AppColors.violet),
         (Nav.settings.activeIcon, context.l10n.navSettings, '/settings', AppColors.textMuted),
-        (Icons.upload_file_rounded, context.l10n.navBulkImport, '/numbers/import', AppColors.orange),
-        (Icons.person_add_alt_1_rounded, context.l10n.navAddNumber, '/numbers/add', AppColors.primary),
+        (AppIcons.uploadFileRounded, context.l10n.navBulkImport, '/numbers/import', AppColors.orange),
+        (AppIcons.personAddAlt1Rounded, context.l10n.navAddNumber, '/numbers/add', AppColors.primary),
       ];
       return Padding(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
@@ -1068,7 +1073,7 @@ void showAppMenu(BuildContext context, {bool full = false}) {
             const SizedBox(height: 18),
             AppButton(
               label: context.l10n.logout,
-              icon: Icons.logout_rounded,
+              icon: AppIcons.logoutRounded,
               variant: AppButtonVariant.dangerOutline,
               size: AppButtonSize.lg,
               expand: true,
@@ -1185,7 +1190,7 @@ class _CenterSend extends StatelessWidget {
                             border: Border.all(color: Colors.white, width: 3.5),
                             boxShadow: AppShadows.glow(AppColors.primary, strength: .45),
                           ),
-                          child: const Icon(Icons.send_rounded, color: Colors.white, size: 28),
+                          child: const Icon(AppIcons.sendRounded, color: Colors.white, size: 28),
                         )
                         .animate(target: active ? 1 : 0)
                         .rotate(begin: 0, end: -.06, duration: 300.ms)

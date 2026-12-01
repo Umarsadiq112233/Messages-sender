@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/theme/app_icons.dart';
 import '../../app/router.dart';
 import '../../core/layout/responsive.dart';
 import '../../core/motion/motion.dart';
@@ -125,7 +126,7 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                     .slideY(begin: -2.6, end: 0, duration: 950.ms, curve: Curves.bounceOut)
                     .then(delay: 150.ms)
                     .shimmer(duration: 1100.ms, color: const Color(0x66FFFFFF)),
-                const Icon(Icons.send_rounded, color: Colors.white, size: 30)
+                const Icon(AppIcons.sendRounded, color: Colors.white, size: 30)
                     .animate(delay: 1500.ms)
                     .fadeIn(duration: 120.ms)
                     .move(
@@ -196,9 +197,9 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                                 alignment: Alignment.center,
                                 children: [
                                   for (final (i, icon) in const [
-                                    Icons.chat_bubble_rounded,
-                                    Icons.check_circle_rounded,
-                                    Icons.groups_rounded,
+                                    AppIcons.chatBubbleRounded,
+                                    AppIcons.checkCircleRounded,
+                                    AppIcons.groupsRounded,
                                   ].indexed)
                                     Transform.translate(
                                       offset: Offset.fromDirection(_orbit.value * 2 * math.pi + i * 2.094, 100),
