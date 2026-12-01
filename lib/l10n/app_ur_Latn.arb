@@ -1929,6 +1929,8 @@
   "@disconnect": {},
   "reconnect": "Dobara connect karo",
   "@reconnect": {},
+  "gwWebViewOnly": "Ye browser panel hai — sirf dekhnay ke liye. Gateway sirf usi phone par Paigham mobile app se connect ho sakta hai: phone par app kholain aur wahan Connect dabain.",
+  "@gwWebViewOnly": {},
   "guide1": "Phone on karein aur charger lagayein",
   "@guide1": {},
   "guide2": "Internet (WiFi ya mobile data) on karein",
