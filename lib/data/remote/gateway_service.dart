@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
+
 import '../../core/utils/phone.dart';
 import '../models.dart';
 import 'sender_identity.dart';
@@ -91,6 +93,11 @@ class GatewayService {
   /// gateway off and stalling its queue). A stale owner (no heartbeat
   /// for 60s) never blocks auto-connect.
   Future<bool> start({bool claimOwnership = true}) async {
+    // Defence in depth: the gateway service must NEVER run on web —
+    // a browser cannot send SMS, and it must never heartbeat or claim
+    // ownership of the shared gateway row. (SmsChannel.isSupported
+    // below already excludes web; this states the rule explicitly.)
+    if (kIsWeb) return false;
     if (_running) {
       // Already running: if the first heartbeat never landed (the
       // connection was never confirmed), retry it once so the caller
