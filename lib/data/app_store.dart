@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
@@ -837,13 +838,25 @@ class AppStore extends ChangeNotifier with WidgetsBindingObserver {
   /// Connects the gateway. On the Android phone itself (live mode) this
   /// really starts the [GatewayService] — it asks for the SMS permission
   /// and begins sending queued messages from this phone's SIM; false is
-  /// returned when the permission is denied. Everywhere else the
-  /// previous simulated connect is kept.
+  /// returned when the permission is denied.
+  ///
+  /// SECURITY: a gateway connection can only ever be claimed by the
+  /// mobile app running on the physical phone itself. On web — and in
+  /// live mode on any platform that cannot send SMS — there is NO
+  /// connect at all: the old simulated fallback wrote connected=true
+  /// (with invented signal/battery) straight into the shared gateway
+  /// row, so anyone with the browser panel open could make every panel
+  /// show a gateway as connected. The web panel is view-only for the
+  /// gateway and never writes its row. The simulated connect below is
+  /// reachable in demo mode only, where no database exists.
+  ///
   /// [auto] is true for the silent auto-connect at launch/resume: it
   /// must not take the gateway over from another phone that is live
   /// right now (same account on several phones). A manual Connect
   /// always claims — that tap is the user choosing this phone.
   Future<bool> connectGateway({bool auto = false}) async {
+    if (kIsWeb) return false;
+    if (isLive && !SmsChannel.isSupported) return false;
     if (isLive && SmsChannel.isSupported) {
       // One-tap flow: pressing Connect on the gateway phone IS the
       // intent to send for real, so leave Test Mode as part of the
@@ -879,6 +892,10 @@ class AppStore extends ChangeNotifier with WidgetsBindingObserver {
       notifyListeners();
       return true;
     }
+    // Demo mode only (no Supabase configured): the simulated connect
+    // is purely local — _push is a no-op without a database, so no
+    // gateway row is ever written from here. Live mode can no longer
+    // reach this point off the Android phone itself (guards above).
     await Future<void>.delayed(const Duration(milliseconds: 2200));
     gateway
       ..connected = true
@@ -893,6 +910,13 @@ class AppStore extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<void> disconnectGateway({DisconnectReason reason = DisconnectReason.lostConnection}) async {
+    // SECURITY: the web panel is view-only for the gateway — a browser
+    // must never disconnect the real phone's gateway or write its row
+    // (the old path pushed connected=false from the browser, knocking
+    // the phone's gateway offline in the database). Same in live mode
+    // on any platform that cannot itself be the gateway.
+    if (kIsWeb) return;
+    if (isLive && !SmsChannel.isSupported) return;
     // A manual disconnect is remembered on this device: the gateway
     // stays off across app restarts until the user connects again.
     if (reason == DisconnectReason.byUser) unawaited(GatewayIntent.save(false));
@@ -910,6 +934,10 @@ class AppStore extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   void regeneratePairCode() {
+    // saveGateway writes the whole gateway row (connected included) —
+    // never from the web panel, which is view-only for the gateway.
+    if (kIsWeb) return;
+    if (isLive && !SmsChannel.isSupported) return;
     final a = 100 + _rng.nextInt(900);
     final b = 100 + _rng.nextInt(900);
     gateway.pairCode = '$a-$b';
