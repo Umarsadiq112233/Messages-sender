@@ -891,6 +891,36 @@ abstract class AppLocalizations {
   /// **'SIMs load karein'**
   String get loadSims;
 
+  /// No description provided for @senderNumberTitle.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Is phone ki SIM ka number'**
+  String get senderNumberTitle;
+
+  /// No description provided for @senderNumberCaption.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Is phone mein jo SIM messages bhejti hai us ka number likhein. Ye sirf isi phone par save rehta hai aur har delivery report par likha jata hai, taake sabit ho sake ke har message kis phone/SIM se gaya.'**
+  String get senderNumberCaption;
+
+  /// No description provided for @senderNumberFor.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'{sim} ka number'**
+  String senderNumberFor(String sim);
+
+  /// No description provided for @senderNumberSaved.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'SIM number is phone par save ho gaya'**
+  String get senderNumberSaved;
+
+  /// No description provided for @senderLabel.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Bhejne wala'**
+  String get senderLabel;
+
   /// No description provided for @failNotExist.
   ///
   /// In ur_Latn, this message translates to:
@@ -3078,7 +3108,7 @@ abstract class AppLocalizations {
   /// No description provided for @csvHeader.
   ///
   /// In ur_Latn, this message translates to:
-  /// **'Date,Time,Name,Number,Message,Status,Failed reason,Campaign'**
+  /// **'Date,Time,Name,Number,Message,Status,Failed reason,Campaign,Sender device,SIM slot,Sender number'**
   String get csvHeader;
 
   /// No description provided for @exportDone.
