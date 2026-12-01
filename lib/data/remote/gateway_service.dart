@@ -3,6 +3,7 @@ import 'dart:math';
 
 import '../../core/utils/phone.dart';
 import '../models.dart';
+import 'sender_identity.dart';
 import 'sms_channel.dart';
 import 'supabase_repo.dart';
 
@@ -47,6 +48,24 @@ class GatewayService {
   void Function(String? deviceName)? onTakenOver;
   Map<String, String> _info = const {};
   int? _battery;
+
+  /// Sender stamp for the tick in progress: the SIM slot the tick's
+  /// settings chose, and the number this phone's owner saved for that
+  /// slot on this device (null when none was typed in — the stamp
+  /// then honestly carries no sender number).
+  int _sendSimSlot = -1;
+  String? _sendSenderNumber;
+
+  /// Marks [log] as sent (or attempted) by THIS phone: its device
+  /// name, the SIM slot in use, and that SIM's saved number — written
+  /// back with the result so Reports can prove which phone/SIM sent
+  /// each message even when several phones share one account.
+  void _stampSender(DeliveryLog log) {
+    log
+      ..gatewayDevice = deviceName
+      ..simSlot = _sendSimSlot
+      ..senderNumber = _sendSenderNumber;
+  }
   bool _charging = false;
 
   /// Device identity from the last successful [start].
@@ -192,6 +211,7 @@ class GatewayService {
   /// every panel shows it instead of a queue that silently stalls.
   Future<void> _failAll(Campaign c, FailReason reason) async {
     for (final log in c.logs) {
+      _stampSender(log);
       log
         ..status = DeliveryStatus.failed
         ..reason = reason
@@ -243,6 +263,10 @@ class GatewayService {
       // takes effect on the next message without restarting the gateway.
       // Tolerant default: an un-migrated row has no sim_slot key.
       final simSlot = (settings?['sim_slot'] as num?)?.toInt() ?? -1;
+      // Sender stamp for this tick: this device's saved number for the
+      // chosen slot (typed in on the Gateway screen, stored locally).
+      _sendSimSlot = simSlot;
+      _sendSenderNumber = await SenderIdentity.loadNumber(simSlot);
       final dailyLimit = (settings?['daily_limit'] as num?)?.toInt() ?? 0;
       final campaigns = await _repo.runningCampaigns();
       if (campaigns.isEmpty) return;
@@ -289,6 +313,7 @@ class GatewayService {
           // instead of handing it to the radio, whose generic failure
           // would be misreported as a balance problem.
           if (!Phone.isValid(log.phone)) {
+            _stampSender(log);
             log
               ..status = DeliveryStatus.failed
               ..reason = FailReason.notExist
@@ -302,6 +327,7 @@ class GatewayService {
           // gateway kept sending into carrier throttling.
           if (dailyLimit > 0 && sentToday + segments > dailyLimit) {
             for (final rest in c.logs.skip(i)) {
+              _stampSender(rest);
               rest
                 ..status = DeliveryStatus.failed
                 ..reason = FailReason.limitReached
@@ -331,6 +357,7 @@ class GatewayService {
           // already have delivered the SMS (the recipient sometimes
           // confirms receipt while the panel used to say "Failed").
           // Mark it unconfirmed instead — finished, never retried.
+          _stampSender(log);
           log
             ..status = res.ok
                 ? DeliveryStatus.sent
