@@ -611,6 +611,7 @@
   "lastSeen": "Last seen",
   "disconnect": "Disconnect",
   "reconnect": "Reconnect",
+  "gwWebViewOnly": "This is the browser panel — view only. A gateway can only be connected from the Paigham mobile app on the phone itself: open the app on the phone and tap Connect there.",
   "guide1": "Turn the phone on and plug in the charger",
   "guide2": "Turn on the internet (WiFi or mobile data)",
   "guide3": "Open the \"{app} Gateway\" app on the phone",
