@@ -565,6 +565,18 @@ class _FailedBand extends StatelessWidget {
   }
 }
 
+/// The sender stamp of a log as one line — "device · SIM n · number",
+/// with "—" for any part the gateway did not stamp. Empty when the log
+/// carries no stamp at all (sent before the stamp existed, or not sent
+/// by a gateway), so unstamped rows keep their old look.
+String _senderLine(BuildContext context, DeliveryLog l) {
+  if (l.gatewayDevice == null && l.simSlot == null && l.senderNumber == null) return '';
+  final sim = l.simSlot == null
+      ? '—'
+      : (l.simSlot! < 0 ? context.l10n.simPhoneDefault : context.l10n.simSlot(l.simSlot! + 1));
+  return '${l.gatewayDevice ?? '—'} · $sim · ${l.senderNumber ?? '—'}';
+}
+
 class _LogTile extends StatelessWidget {
   const _LogTile({
     super.key,
@@ -622,6 +634,13 @@ class _LogTile extends StatelessWidget {
                         color: showReason ? const Color(0xFFC8101E) : const Color(0xFF3D4766),
                         fontSize: 13,
                       ),
+                    ),
+                  if (_senderLine(context, l).isNotEmpty)
+                    Text(
+                      '${context.l10n.senderLabel}: ${_senderLine(context, l)}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: AppColors.textMuted, fontSize: 12.5),
                     ),
                 ],
               ),
@@ -814,7 +833,7 @@ class _ReportTable extends StatelessWidget {
   final ValueChanged<DeliveryLog> onMessage;
 
   /// Narrower windows scroll the table sideways.
-  static const _minWidth = 760.0;
+  static const _minWidth = 920.0;
 
   Widget _cell(Widget child) => Padding(
     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
@@ -844,6 +863,7 @@ class _ReportTable extends StatelessWidget {
               2: FlexColumnWidth(2.8),
               3: FlexColumnWidth(1.9),
               4: FlexColumnWidth(1.7),
+              5: FlexColumnWidth(2.4),
             },
             defaultVerticalAlignment: TableCellVerticalAlignment.middle,
             border: TableBorder.all(color: _line, borderRadius: BorderRadius.circular(10)),
@@ -860,6 +880,7 @@ class _ReportTable extends StatelessWidget {
                     l10n.rptColMessage,
                     l10n.rptColStatus,
                     l10n.rptColReason,
+                    l10n.senderLabel,
                   ])
                     _cell(_text(h, weight: FontWeight.w700)),
                 ],
@@ -886,6 +907,7 @@ class _ReportTable extends StatelessWidget {
                         color: l.reason == null ? _ink : const Color(0xFFC8101E),
                       ),
                     ),
+                    _cell(_text(_senderLine(context, l).isEmpty ? '—' : _senderLine(context, l))),
                   ],
                 ),
             ],
