@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -32,6 +33,10 @@ class _GatewayScreenState extends State<GatewayScreen> {
   bool _connecting = false;
 
   Future<void> _connect() async {
+    // The web panel is view-only for the gateway: a gateway can only
+    // be connected from the mobile app on the phone itself. The
+    // controls are hidden on web; this is the belt-and-braces guard.
+    if (kIsWeb) return;
     setState(() => _connecting = true);
     final ok = await context.readStore.connectGateway();
     if (!mounted) return;
@@ -45,6 +50,7 @@ class _GatewayScreenState extends State<GatewayScreen> {
   }
 
   Future<void> _disconnect() async {
+    if (kIsWeb) return; // View-only on web — see _connect.
     final ok = await showConfirmDialog(
       context,
       title: context.l10n.gwDisconnectTitle,
@@ -69,6 +75,9 @@ class _GatewayScreenState extends State<GatewayScreen> {
       connecting: _connecting,
       onConnect: _connect,
       onDisconnect: _disconnect,
+      // On web the card is read-only: status only, no Connect /
+      // Disconnect controls (connecting happens on the phone itself).
+      canControl: !kIsWeb,
     );
     final guide = _GuideCard(gateway: g);
     const test = _TestCard();
@@ -143,9 +152,15 @@ class _StatusCard extends StatelessWidget {
     required this.connecting,
     required this.onConnect,
     required this.onDisconnect,
+    required this.canControl,
   });
 
   final GatewayInfo gateway;
+
+  /// False on web: the browser panel only SHOWS the gateway status —
+  /// Connect / Disconnect live solely in the mobile app on the phone
+  /// itself, so no browser can ever claim or drop the gateway.
+  final bool canControl;
 
   /// Confirmed-online: the stored connected flag AND a fresh
   /// heartbeat. The card must never show a green "connected" for a
@@ -300,7 +315,29 @@ class _StatusCard extends StatelessWidget {
                   const SizedBox(height: 22),
                   stats,
                   const SizedBox(height: 22),
-                  if (on)
+                  if (!canControl)
+                    // Web: read-only note instead of any connect control.
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: .12),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Icon(Icons.info_outline_rounded, color: Colors.white70, size: 20),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              context.l10n.gwWebViewOnly,
+                              style: const TextStyle(color: Colors.white, fontSize: 14, height: 1.4),
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  else if (on)
                     Align(
                       alignment: mobile ? Alignment.center : Alignment.centerLeft,
                       child: TextButton.icon(
