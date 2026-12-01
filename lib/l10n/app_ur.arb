@@ -195,7 +195,7 @@
   "homeSentToday": "آج بھیجے",
   "homeRemainingToday": "آج باقی",
   "homeFailedToday": "آج ناکام",
-  "homeUsed": "{used} / {limit} استعمال ہو گئے",
+  "homeUsed": "{used} استعمال ہو گئے",
   "homeLimitReached": "آج کی حد پوری ہو گئی",
   "homeContacts": "رابطے",
   "homeQueue": "قطار",
