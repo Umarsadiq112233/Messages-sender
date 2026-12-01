@@ -451,6 +451,24 @@ class AppLocalizationsUr extends AppLocalizations {
   String get loadSims => 'سمیں لوڈ کریں';
 
   @override
+  String get senderNumberTitle => 'اس فون کی سم کا نمبر';
+
+  @override
+  String get senderNumberCaption =>
+      'اس فون میں جو سم پیغامات بھیجتی ہے اس کا نمبر لکھیں۔ یہ صرف اسی فون پر محفوظ رہتا ہے اور ہر ڈیلیوری رپورٹ پر لکھا جاتا ہے، تاکہ ثابت ہو سکے کہ ہر پیغام کس فون/سم سے گیا۔';
+
+  @override
+  String senderNumberFor(String sim) {
+    return '$sim کا نمبر';
+  }
+
+  @override
+  String get senderNumberSaved => 'سم نمبر اس فون پر محفوظ ہو گیا';
+
+  @override
+  String get senderLabel => 'بھیجنے والا';
+
+  @override
   String get failNotExist => 'نمبر موجود نہیں';
 
   @override
@@ -1714,7 +1732,8 @@ class AppLocalizationsUr extends AppLocalizations {
   String get emptyReport => 'خالی رپورٹ';
 
   @override
-  String get csvHeader => 'تاریخ,وقت,نام,نمبر,پیغام,حالت,ناکامی کی وجہ,کیمپین';
+  String get csvHeader =>
+      'تاریخ,وقت,نام,نمبر,پیغام,حالت,ناکامی کی وجہ,کیمپین,بھیجنے والا فون,سم سلاٹ,بھیجنے والا نمبر';
 
   @override
   String exportDone(String file, int count) {
@@ -2736,6 +2755,24 @@ class AppLocalizationsUrLatn extends AppLocalizationsUr {
 
   @override
   String get loadSims => 'SIMs load karein';
+
+  @override
+  String get senderNumberTitle => 'Is phone ki SIM ka number';
+
+  @override
+  String get senderNumberCaption =>
+      'Is phone mein jo SIM messages bhejti hai us ka number likhein. Ye sirf isi phone par save rehta hai aur har delivery report par likha jata hai, taake sabit ho sake ke har message kis phone/SIM se gaya.';
+
+  @override
+  String senderNumberFor(String sim) {
+    return '$sim ka number';
+  }
+
+  @override
+  String get senderNumberSaved => 'SIM number is phone par save ho gaya';
+
+  @override
+  String get senderLabel => 'Bhejne wala';
 
   @override
   String get failNotExist => 'Number mojood nahi';
@@ -4003,7 +4040,7 @@ class AppLocalizationsUrLatn extends AppLocalizationsUr {
 
   @override
   String get csvHeader =>
-      'Date,Time,Name,Number,Message,Status,Failed reason,Campaign';
+      'Date,Time,Name,Number,Message,Status,Failed reason,Campaign,Sender device,SIM slot,Sender number';
 
   @override
   String exportDone(String file, int count) {
