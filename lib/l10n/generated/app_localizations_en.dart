@@ -463,6 +463,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loadSims => 'Load SIMs';
 
   @override
+  String get senderNumberTitle => 'This phone\'s SIM number';
+
+  @override
+  String get senderNumberCaption =>
+      'Type the number of the SIM in this phone that sends the messages. It is saved only on this phone and is stamped on every delivery report, so you can prove which phone/SIM sent each message.';
+
+  @override
+  String senderNumberFor(String sim) {
+    return 'Number for $sim';
+  }
+
+  @override
+  String get senderNumberSaved => 'SIM number saved on this phone';
+
+  @override
+  String get senderLabel => 'Sender';
+
+  @override
   String get failNotExist => 'Number doesn\'t exist';
 
   @override
@@ -1756,7 +1774,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get csvHeader =>
-      'Date,Time,Name,Number,Message,Status,Failure reason,Campaign';
+      'Date,Time,Name,Number,Message,Status,Failure reason,Campaign,Sender device,SIM slot,Sender number';
 
   @override
   String exportDone(String file, int count) {
