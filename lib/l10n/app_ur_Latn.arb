@@ -413,6 +413,18 @@
   "simChoiceCaption": "Chunein ke messages kis SIM se jayenge. Ye Android gateway phone par apply hota hai.",
   "@simChoiceCaption": {},
   "loadSims": "SIMs load karein",
+  "senderNumberTitle": "Is phone ki SIM ka number",
+  "senderNumberCaption": "Is phone mein jo SIM messages bhejti hai us ka number likhein. Ye sirf isi phone par save rehta hai aur har delivery report par likha jata hai, taake sabit ho sake ke har message kis phone/SIM se gaya.",
+  "senderNumberFor": "{sim} ka number",
+  "@senderNumberFor": {
+    "placeholders": {
+      "sim": {
+        "type": "String"
+      }
+    }
+  },
+  "senderNumberSaved": "SIM number is phone par save ho gaya",
+  "senderLabel": "Bhejne wala",
   "@loadSims": {},
   "failNotExist": "Number mojood nahi",
   "@failNotExist": {},
@@ -1610,7 +1622,7 @@
   "@exportEmpty": {},
   "emptyReport": "Khaali report",
   "@emptyReport": {},
-  "csvHeader": "Date,Time,Name,Number,Message,Status,Failed reason,Campaign",
+  "csvHeader": "Date,Time,Name,Number,Message,Status,Failed reason,Campaign,Sender device,SIM slot,Sender number",
   "@csvHeader": {},
   "exportDone": "{file} ({count} rows) — Excel mein khulegi. Ab client ko bhej dein.",
   "@exportDone": {
