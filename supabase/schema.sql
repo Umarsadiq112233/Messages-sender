@@ -60,7 +60,14 @@ create table if not exists public.delivery_logs (
               check (status in ('pending', 'sending', 'sent', 'failed', 'unconfirmed')),
   reason      text check (reason in ('networkBusy', 'numberOff', 'timeout', 'lowBalance', 'notExist', 'stopped', 'noPermission', 'noSim', 'limitReached')),
   sent_at     timestamptz,
-  position    int not null default 0
+  position    int not null default 0,
+  -- Sender stamp, written by the gateway phone at send time: which
+  -- device sent this message, from which SIM slot, and that SIM's
+  -- number as typed in by the phone's owner (Android cannot reliably
+  -- report a SIM's own number, so it is never auto-filled).
+  gateway_device text,
+  sim_slot       int,
+  sender_number  text
 );
 create index if not exists delivery_logs_campaign_idx on public.delivery_logs (campaign_id, position);
 create index if not exists delivery_logs_contact_idx on public.delivery_logs (contact_id);
