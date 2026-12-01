@@ -3765,6 +3765,12 @@ abstract class AppLocalizations {
   /// **'Dobara connect karo'**
   String get reconnect;
 
+  /// No description provided for @gwWebViewOnly.
+  ///
+  /// In ur_Latn, this message translates to:
+  /// **'Ye browser panel hai — sirf dekhnay ke liye. Gateway sirf usi phone par Paigham mobile app se connect ho sakta hai: phone par app kholain aur wahan Connect dabain.'**
+  String get gwWebViewOnly;
+
   /// No description provided for @guide1.
   ///
   /// In ur_Latn, this message translates to:
