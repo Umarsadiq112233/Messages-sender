@@ -16,6 +16,7 @@ import '../../core/widgets/common.dart';
 import '../../core/widgets/form_fields.dart';
 import '../../data/app_store.dart';
 import '../../data/models.dart';
+import '../../data/remote/sender_identity.dart';
 import '../../data/remote/sms_channel.dart';
 import '../../l10n/l10n.dart';
 
@@ -88,6 +89,10 @@ class _GatewayScreenState extends State<GatewayScreen> {
           const SizedBox(height: 14),
           const _SimCard().enter(context, index: 2),
           const SizedBox(height: 14),
+          if (SmsChannel.isSupported) ...[
+            _SenderNumberCard(key: ValueKey('sender-${store.settings.simSlot}'), simSlot: store.settings.simSlot).enter(context, index: 3),
+            const SizedBox(height: 14),
+          ],
           if (!store.gatewayOnline) ...[guide.enter(context, index: 3), const SizedBox(height: 14)],
           test.enter(context, index: 3),
           const SizedBox(height: 14),
@@ -112,6 +117,11 @@ class _GatewayScreenState extends State<GatewayScreen> {
               const SizedBox(height: 22),
               const _SimCard().enter(context, index: 2),
               const SizedBox(height: 22),
+              if (SmsChannel.isSupported) ...[
+                _SenderNumberCard(key: ValueKey('sender-d-${store.settings.simSlot}'), simSlot: store.settings.simSlot)
+                    .enter(context, index: 3),
+                const SizedBox(height: 22),
+              ],
               if (!store.gatewayOnline) ...[guide.enter(context, index: 3), const SizedBox(height: 22)],
               test.enter(context, index: 3),
             ],
@@ -702,6 +712,94 @@ class _SimCardState extends State<_SimCard> {
               ),
             ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// This phone's own SIM number, typed in by its owner and saved ONLY
+/// on this device (see [SenderIdentity]). The field follows the
+/// sending-SIM choice above: it shows and edits the number for the
+/// slot that currently sends. The gateway stamps this number, the
+/// SIM slot and this device's name onto every delivery log, so
+/// Reports can prove which phone/SIM sent each message — Android
+/// cannot reliably report a SIM's own number, hence the manual entry.
+class _SenderNumberCard extends StatefulWidget {
+  const _SenderNumberCard({super.key, required this.simSlot});
+
+  /// The sending-SIM choice this card edits the number for
+  /// (-1 = phone default, 0 = SIM 1, 1 = SIM 2).
+  final int simSlot;
+
+  @override
+  State<_SenderNumberCard> createState() => _SenderNumberCardState();
+}
+
+class _SenderNumberCardState extends State<_SenderNumberCard> {
+  final _number = TextEditingController();
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _number.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    final v = await SenderIdentity.loadNumber(widget.simSlot);
+    if (!mounted || v == null) return;
+    _number.text = v;
+  }
+
+  Future<void> _save() async {
+    setState(() => _saving = true);
+    await SenderIdentity.saveNumber(widget.simSlot, _number.text);
+    if (!mounted) return;
+    setState(() => _saving = false);
+    AppToast.success(context.l10n.senderNumberSaved, title: context.l10n.senderNumberTitle);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final simLabel = widget.simSlot < 0
+        ? context.l10n.simPhoneDefault
+        : context.l10n.simSlot(widget.simSlot + 1);
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          FieldLabel(context.l10n.senderNumberTitle),
+          const SizedBox(height: 8),
+          AppTextField(
+            label: context.l10n.senderNumberFor(simLabel),
+            controller: _number,
+            hint: '03XX-XXXXXXX',
+            icon: Icons.sim_card_rounded,
+            keyboardType: TextInputType.phone,
+            inputFormatters: [PkPhoneInputFormatter()],
+            onSubmitted: (_) => _save(),
+          ),
+          const SizedBox(height: 8),
+          Text(context.l10n.senderNumberCaption, style: AppText.caption),
+          const SizedBox(height: 10),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: AppButton(
+              label: context.l10n.save,
+              icon: Icons.save_rounded,
+              variant: AppButtonVariant.outline,
+              size: AppButtonSize.sm,
+              loading: _saving,
+              onPressed: _save,
+            ),
+          ),
         ],
       ),
     );
