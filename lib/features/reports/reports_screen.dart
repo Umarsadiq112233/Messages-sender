@@ -140,6 +140,9 @@ class _ReportsScreenState extends State<ReportsScreen> {
           ),
           esc(l.reason == null ? '' : context.l10n.failReason(l.reason!)),
           esc(c == null ? '' : context.l10n.audience(c.audience)),
+          esc(l.gatewayDevice ?? ''),
+          esc(l.simSlot == null ? '' : context.l10n.simSlot(l.simSlot! + 1)),
+          esc(l.senderNumber ?? ''),
         ].join(','),
       );
     }
